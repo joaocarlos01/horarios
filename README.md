@@ -79,8 +79,6 @@ A regra arquitetural fundamental: **as setas de import apontam sempre para dentr
 - `application/` só importa de `domain/`
 - `adapters/` importam de `application/` e `domain/`
 
-Esta regra é validada por mypy e por inspeção manual; um teste arquitetural
-automatizado será adicionado na Iteração 0.
 
 ## Documentação
 
@@ -88,6 +86,4 @@ automatizado será adicionado na Iteração 0.
 - [`docs/domain-model.md`](docs/domain-model.md) — modelo de domínio (UML/Mermaid)
 - [`docs/adr/`](docs/adr/) — registos de decisões arquiteturais (ADRs)
 
-## Licença
 
-Proprietária. Trabalho académico desenvolvido no âmbito do mestrado.
