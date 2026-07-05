@@ -1,0 +1,142 @@
+"""Gerador construtivo *greedy* (fase construtiva do motor híbrido — Iteração 1).
+
+Coloca os eventos um a um, na ordem do mais restrito para o menos restrito, escolhendo a
+primeira posição (dia, hora, sala) que **não introduz qualquer violação hard** (H1–H5). É
+determinístico (reprodutível) e mantém índices de ocupação para verificação incremental
+eficiente, em vez de reavaliar o horário inteiro a cada tentativa.
+
+Não otimiza restrições *soft* — isso é a fase de melhoria (Iteração 2). Eventos sem posição
+viável ficam por colocar e são reportados.
+
+Implementa o port ``TimetableGenerator``.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import time
+
+from horarios.application.ports.outbound.timetable_generator import GenerationResult
+from horarios.domain.model import Assignment, Day, Event, Problem, Room, TimeSlot, Timetable
+from horarios.domain.services.slot_grid import DEFAULT_DAYS, add_minutes, build_start_grid
+
+
+def _overlaps_any(slot: TimeSlot, occupied: list[TimeSlot]) -> bool:
+    return any(slot.overlaps(other) for other in occupied)
+
+
+class GreedyConstructiveGenerator:
+    """Fase construtiva: preenche um horário viável, evento a evento."""
+
+    def __init__(
+        self,
+        *,
+        days: tuple[Day, ...] = DEFAULT_DAYS,
+        first_start: time = time(8, 0),
+        last_start: time = time(22, 0),
+        step_minutes: int = 30,
+        day_end: time = time(23, 0),
+    ) -> None:
+        self._starts = build_start_grid(days, first_start, last_start, step_minutes)
+        self._day_end = day_end
+
+    def generate(self, problem: Problem) -> GenerationResult:
+        virtual_room = next((r for r in problem.rooms if r.is_virtual), None)
+        room_busy: dict[str, list[TimeSlot]] = defaultdict(list)
+        instructor_busy: dict[str, list[TimeSlot]] = defaultdict(list)
+        group_busy: dict[str, list[TimeSlot]] = defaultdict(list)
+
+        assignments: list[Assignment] = []
+        unplaced: list[str] = []
+
+        for event in self._ordered_events(problem):
+            placement = self._place(
+                event, problem, virtual_room, room_busy, instructor_busy, group_busy
+            )
+            if placement is None:
+                unplaced.append(event.id)
+                continue
+            slot, room = placement
+            course = problem.course_of_event(event.id)
+            assignments.append(Assignment(event_id=event.id, slot=slot, room_id=room.id))
+            if not room.is_virtual:
+                room_busy[room.id].append(slot)
+            instructor_busy[course.instructor_id].append(slot)
+            for gid in course.group_ids:
+                group_busy[gid].append(slot)
+
+        return GenerationResult(
+            timetable=Timetable(assignments=tuple(assignments)),
+            unplaced=tuple(unplaced),
+        )
+
+    def _ordered_events(self, problem: Problem) -> list[Event]:
+        """Ordena os eventos do mais restrito para o menos (heurística de dificuldade)."""
+
+        def difficulty(event: Event) -> tuple[int, int, int]:
+            course = problem.course_of_event(event.id)
+            return (
+                problem.required_capacity(event.id),
+                course.session_minutes,
+                len(course.required_features),
+            )
+
+        return sorted(problem.events, key=difficulty, reverse=True)
+
+    def _place(
+        self,
+        event: Event,
+        problem: Problem,
+        virtual_room: Room | None,
+        room_busy: dict[str, list[TimeSlot]],
+        instructor_busy: dict[str, list[TimeSlot]],
+        group_busy: dict[str, list[TimeSlot]],
+    ) -> tuple[TimeSlot, Room] | None:
+        course = problem.course_of_event(event.id)
+        instructor = problem.instructor(course.instructor_id)
+        needed = problem.required_capacity(event.id)
+
+        for day, start in self._starts:
+            end = add_minutes(start, course.session_minutes)
+            if end is None or end > self._day_end:
+                continue
+            slot = TimeSlot(day=day, start=start, end=end)
+
+            if _overlaps_any(slot, instructor_busy[course.instructor_id]):
+                continue  # H1
+            if any(slot.overlaps(blocked) for blocked in instructor.unavailability):
+                continue  # H5
+            if any(_overlaps_any(slot, group_busy[gid]) for gid in course.group_ids):
+                continue  # H2
+
+            # Disciplinas online usam a sala virtual (sem competir por salas físicas).
+            if course.online and virtual_room is not None:
+                return slot, virtual_room
+
+            room = self._find_room(problem, slot, needed, course.required_features, room_busy)
+            if room is not None:
+                return slot, room
+        return None
+
+    def _find_room(
+        self,
+        problem: Problem,
+        slot: TimeSlot,
+        needed: int,
+        required_features: frozenset[str],
+        room_busy: dict[str, list[TimeSlot]],
+    ) -> Room | None:
+        """Melhor sala (best-fit) livre no slot que satisfaz capacidade e features (H3, H4)."""
+        best: Room | None = None
+        for room in problem.rooms:
+            if room.is_virtual:
+                continue
+            if room.capacity < needed:
+                continue
+            if not required_features <= room.features:
+                continue
+            if _overlaps_any(slot, room_busy[room.id]):
+                continue
+            if best is None or room.capacity < best.capacity:
+                best = room
+        return best
