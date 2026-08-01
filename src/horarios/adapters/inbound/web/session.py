@@ -20,7 +20,7 @@ from horarios.adapters.inbound.web.schemas import (
     UnplacedItem,
 )
 from horarios.adapters.outbound.importers.template_importer import ExcelTemplateImporter
-from horarios.adapters.outbound.llm.template_verbalizer import TemplateVerbalizer
+from horarios.adapters.outbound.llm.factory import make_verbalizer
 from horarios.adapters.outbound.optimizers.greedy import GreedyConstructiveGenerator
 from horarios.adapters.outbound.optimizers.simulated_annealing import SimulatedAnnealingOptimizer
 from horarios.application.use_cases.assistant import Assistant
@@ -145,5 +145,5 @@ class SchedulingSession:
         )
 
     def ask(self, question: str) -> str:
-        assistant = Assistant(self.problem, self.timetable, TemplateVerbalizer())
+        assistant = Assistant(self.problem, self.timetable, make_verbalizer())
         return assistant.ask(question)

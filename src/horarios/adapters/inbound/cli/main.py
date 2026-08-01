@@ -256,7 +256,7 @@ def justificar(template: Path, evento: str | None, iteracoes: int) -> None:
 def perguntar(template: Path, pergunta: str | None, iteracoes: int) -> None:
     """Assistente conversacional sobre o horário (camada 3). Sem PERGUNTA, entra em modo diálogo."""
     from horarios.adapters.outbound.importers.template_importer import ExcelTemplateImporter
-    from horarios.adapters.outbound.llm.template_verbalizer import TemplateVerbalizer
+    from horarios.adapters.outbound.llm.factory import make_verbalizer
     from horarios.adapters.outbound.optimizers.greedy import GreedyConstructiveGenerator
     from horarios.adapters.outbound.optimizers.simulated_annealing import (
         SimulatedAnnealingOptimizer,
@@ -272,7 +272,7 @@ def perguntar(template: Path, pergunta: str | None, iteracoes: int) -> None:
     result = SimulatedAnnealingOptimizer(max_iterations=iteracoes).optimize(
         problem, initial.timetable
     )
-    assistant = Assistant(problem, result.timetable, TemplateVerbalizer())
+    assistant = Assistant(problem, result.timetable, make_verbalizer())
 
     if pergunta is not None:
         click.echo(assistant.ask(pergunta))

@@ -78,3 +78,4 @@ next-env.d.ts
 
 # Dados reais da escola (nomes de docentes, etc.) — regeneráveis via `horarios extrair-template`
 data/samples/*.xlsx
+.env.example
