@@ -99,26 +99,41 @@ def importar(template: Path) -> None:
 
 @cli.command()
 @click.argument("template", type=click.Path(exists=True, dir_okay=False, path_type=Path))
-def gerar(template: Path) -> None:
-    """Gera um horário inicial viável (fase construtiva greedy) a partir do template."""
+@click.option(
+    "--engine",
+    "-e",
+    default="greedy",
+    show_default=True,
+    help="Motor: greedy | hybrid | llm-direct | llm-codegen.",
+)
+def gerar(template: Path, engine: str) -> None:
+    """Gera um horário a partir do template, com o motor escolhido."""
     from horarios.adapters.outbound.importers.template_importer import ExcelTemplateImporter
-    from horarios.adapters.outbound.optimizers.greedy import GreedyConstructiveGenerator
-    from horarios.domain.services.evaluation import hard_violations
+    from horarios.adapters.outbound.optimizers.generator_factory import make_generator
+    from horarios.domain.services.evaluation import hard_violations, soft_penalty
 
     try:
         problem = ExcelTemplateImporter().import_problem(template)
     except ValueError as exc:
         raise click.ClickException(str(exc)) from exc
 
-    result = GreedyConstructiveGenerator().generate(problem)
+    try:
+        generator = make_generator(engine)
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    result = generator.generate(problem)
     violations = hard_violations(result.timetable, problem)
 
-    click.echo(f"Horário gerado a partir de: {template}")
+    click.echo(f"Horário gerado ({engine}) a partir de: {template}")
     click.echo(
         f"  Eventos colocados: {result.placed}/{len(problem.events)} "
         f"({len(result.unplaced)} por colocar)."
     )
-    click.echo(f"  Violações hard: {len(violations)} (0 = horário viável).")
+    click.echo(
+        f"  Violações hard: {len(violations)} (0 = viável) | "
+        f"Penalização soft: {soft_penalty(result.timetable, problem):.1f}"
+    )
 
 
 @cli.command()
@@ -154,6 +169,47 @@ def otimizar(template: Path, iteracoes: int) -> None:
         f"penalização soft {result.soft_penalty:.1f}"
     )
     click.echo(f"  Violações hard: {len(violations)} (0 = horário viável).")
+
+
+@cli.command()
+@click.argument("template", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "--engines",
+    default="greedy,hybrid,llm-direct,llm-codegen",
+    show_default=True,
+    help="Motores a comparar, separados por vírgula.",
+)
+@click.option("--runs", type=int, default=1, show_default=True, help="Execuções por motor.")
+def comparar(template: Path, engines: str, runs: int) -> None:
+    """Compara motores de geração (Greedy, Híbrido, Engine A, Engine B) na mesma instância."""
+    from horarios.adapters.outbound.importers.template_importer import ExcelTemplateImporter
+    from horarios.adapters.outbound.optimizers.generator_factory import make_generator
+    from horarios.application.use_cases.engine_comparison import compare
+
+    try:
+        problem = ExcelTemplateImporter().import_problem(template)
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    names = [name.strip() for name in engines.split(",") if name.strip()]
+    try:
+        engine_map = {name: make_generator(name) for name in names}
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    click.echo(f"Comparação em {template} ({len(problem.events)} eventos, {runs} execução/ões):\n")
+    reports = compare(problem, engine_map, runs=runs)
+
+    header = f"{'Motor':<13}{'Viável':>8}{'Colocados':>11}{'Soft*':>8}{'Tempo(s)':>10}"
+    click.echo(header)
+    click.echo("-" * len(header))
+    for report in reports:
+        soft = f"{report.best_soft:.1f}" if report.best_soft is not None else "—"
+        click.echo(
+            f"{report.name:<13}{report.feasibility_rate * 100:>7.0f}%"
+            f"{report.mean_placed:>11.1f}{soft:>8}{report.mean_seconds:>10.1f}"
+        )
+    click.echo("\n* Soft = melhor penalização entre execuções viáveis (— se nenhuma o foi).")
 
 
 @cli.command()
