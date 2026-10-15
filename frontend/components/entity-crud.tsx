@@ -9,7 +9,9 @@ import { Button } from "./ui";
 export interface Field {
   key: string;
   label: string;
-  type: "text" | "number" | "boolean" | "list";
+  type: "text" | "number" | "boolean" | "list" | "select";
+  options?: { value: string; label: string }[]; // só para type "select"
+  default?: string | boolean; // valor inicial ao criar um registo novo
 }
 
 export type FormValues = Record<string, string | boolean>;
@@ -32,7 +34,9 @@ export interface EntityConfig<T extends { id: number }> {
 
 function emptyValues(fields: Field[]): FormValues {
   const values: FormValues = {};
-  for (const f of fields) values[f.key] = f.type === "boolean" ? false : "";
+  for (const f of fields) {
+    values[f.key] = f.default ?? (f.type === "boolean" ? false : "");
+  }
   return values;
 }
 
@@ -80,6 +84,24 @@ function FieldInput({
         />
         {field.label}
       </label>
+    );
+  }
+  if (field.type === "select") {
+    return (
+      <div>
+        <label className="block text-sm font-medium text-gray-700">{field.label}</label>
+        <select
+          value={String(value)}
+          onChange={(e) => onChange(e.target.value)}
+          className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-900 focus:outline-none"
+        >
+          {(field.options ?? []).map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </div>
     );
   }
   return (

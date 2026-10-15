@@ -1,4 +1,4 @@
-"""Restrições *hard* (H1–H5): a sua violação torna o horário inviável.
+"""Restrições *hard* (H1–H9): a sua violação torna o horário inviável.
 
 Catálogo derivado da formulação geral do UCTP (Schaerf 1999; Burke & Petrovic 2002)
 e adaptado à realidade da ESGTS. Ver ``docs/requirements.md`` secção 4.
@@ -9,7 +9,7 @@ from __future__ import annotations
 from itertools import combinations
 
 from horarios.domain.constraints.base import Constraint, Severity, Violation
-from horarios.domain.model import Assignment, Problem, Timetable
+from horarios.domain.model import Assignment, Day, Problem, Timetable
 
 
 def _clashing_pairs(timetable: Timetable) -> list[tuple[Assignment, Assignment]]:
@@ -26,9 +26,9 @@ class NoInstructorClash(Constraint):
     def evaluate(self, timetable: Timetable, problem: Problem) -> list[Violation]:
         violations: list[Violation] = []
         for a, b in _clashing_pairs(timetable):
-            ia = problem.course_of_event(a.event_id).instructor_id
-            ib = problem.course_of_event(b.event_id).instructor_id
-            if ia == ib:
+            ia = problem.event_instructor_id(a.event_id)
+            ib = problem.event_instructor_id(b.event_id)
+            if ia is not None and ia == ib:
                 violations.append(
                     Violation(
                         constraint_id=self.id,
@@ -53,8 +53,8 @@ class NoGroupClash(Constraint):
     def evaluate(self, timetable: Timetable, problem: Problem) -> list[Violation]:
         violations: list[Violation] = []
         for a, b in _clashing_pairs(timetable):
-            groups_a = set(problem.course_of_event(a.event_id).group_ids)
-            groups_b = set(problem.course_of_event(b.event_id).group_ids)
+            groups_a = set(problem.event_group_ids(a.event_id))
+            groups_b = set(problem.event_group_ids(b.event_id))
             shared = groups_a & groups_b
             for gid in sorted(shared):
                 violations.append(
@@ -138,7 +138,9 @@ class InstructorUnavailable(Constraint):
     def evaluate(self, timetable: Timetable, problem: Problem) -> list[Violation]:
         violations: list[Violation] = []
         for a in timetable.assignments:
-            instructor_id = problem.course_of_event(a.event_id).instructor_id
+            instructor_id = problem.event_instructor_id(a.event_id)
+            if instructor_id is None:
+                continue  # evento sem docente ("a contratar" / inativo) — H5 não se aplica
             instructor = problem.instructor(instructor_id)
             if any(a.slot.overlaps(blocked) for blocked in instructor.unavailability):
                 violations.append(
@@ -153,11 +155,124 @@ class InstructorUnavailable(Constraint):
         return violations
 
 
+class WithinShiftWindow(Constraint):
+    """H6 — Um evento deve caber na janela horária do regime do seu curso (diurno/pós-laboral)."""
+
+    id = "H6"
+    severity = Severity.HARD
+
+    def evaluate(self, timetable: Timetable, problem: Problem) -> list[Violation]:
+        violations: list[Violation] = []
+        for a in timetable.assignments:
+            course = problem.course_of_event(a.event_id)
+            if course.shift is None:
+                continue
+            window = problem.shift_window(course.shift)
+            if window is None or window.contains(a.slot):
+                continue
+            violations.append(
+                Violation(
+                    constraint_id=self.id,
+                    severity=self.severity,
+                    message=(
+                        f"{course.name} ({course.shift}) fora da janela "
+                        f"{window.start:%H:%M}-{window.end:%H:%M} em {a.slot}."
+                    ),
+                    penalty=1.0,
+                    involved=(a.event_id,),
+                )
+            )
+        return violations
+
+
+class OnlineDayRespected(Constraint):
+    """H7 — Uma aula de um programa no seu dia-online tem de estar online (sala virtual)."""
+
+    id = "H7"
+    severity = Severity.HARD
+
+    def evaluate(self, timetable: Timetable, problem: Problem) -> list[Violation]:
+        violations: list[Violation] = []
+        for a in timetable.assignments:
+            course = problem.course_of_event(a.event_id)
+            if not problem.programme_online(course.programme, a.slot.day):
+                continue
+            if problem.room(a.room_id).is_virtual:
+                continue
+            violations.append(
+                Violation(
+                    constraint_id=self.id,
+                    severity=self.severity,
+                    message=(
+                        f"{course.name} em {a.slot}: {a.slot.day.pt_label} é dia online de "
+                        f"{course.programme}, mas a aula não está online."
+                    ),
+                    penalty=1.0,
+                    involved=(a.event_id, a.room_id),
+                )
+            )
+        return violations
+
+
+class RoomUnavailable(Constraint):
+    """H8 — Um evento não pode cair num slot de indisponibilidade da sala (ex.: cenário)."""
+
+    id = "H8"
+    severity = Severity.HARD
+
+    def evaluate(self, timetable: Timetable, problem: Problem) -> list[Violation]:
+        violations: list[Violation] = []
+        for a in timetable.assignments:
+            room = problem.room(a.room_id)
+            if room.is_virtual:
+                continue
+            if any(a.slot.overlaps(blocked) for blocked in room.unavailability):
+                violations.append(
+                    Violation(
+                        constraint_id=self.id,
+                        severity=self.severity,
+                        message=f"Sala {room.name} indisponível no slot {a.slot}.",
+                        penalty=1.0,
+                        involved=(a.event_id, a.room_id),
+                    )
+                )
+        return violations
+
+
+class SaturdayNotAllowed(Constraint):
+    """H9 — Uma aula só pode ser ao sábado se a disciplina (curso/ano) o permitir."""
+
+    id = "H9"
+    severity = Severity.HARD
+
+    def evaluate(self, timetable: Timetable, problem: Problem) -> list[Violation]:
+        violations: list[Violation] = []
+        for a in timetable.assignments:
+            if a.slot.day != Day.SATURDAY:
+                continue
+            course = problem.course_of_event(a.event_id)
+            if not course.saturday:
+                violations.append(
+                    Violation(
+                        constraint_id=self.id,
+                        severity=self.severity,
+                        message=f"{course.name} ao sábado, mas o curso não tem aulas ao sábado.",
+                        penalty=1.0,
+                        involved=(a.event_id,),
+                    )
+                )
+        return violations
+
+
 ALL_HARD: tuple[Constraint, ...] = (
     NoInstructorClash(),
     NoGroupClash(),
     NoRoomClash(),
     RoomCapacity(),
     InstructorUnavailable(),
+    WithinShiftWindow(),
+    OnlineDayRespected(),
+    RoomUnavailable(),
+    SaturdayNotAllowed(),
 )
 """Catálogo de restrições hard, na ordem de avaliação."""

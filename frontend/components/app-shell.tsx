@@ -12,6 +12,7 @@ const NAV = [
   { href: "/configuracao", label: "Configuração" },
   { href: "/horarios", label: "Horários" },
   { href: "/assistente", label: "Assistente" },
+  { href: "/definicoes", label: "Definições" },
 ];
 
 function isActive(pathname: string, href: string): boolean {

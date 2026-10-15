@@ -30,12 +30,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Solver exato para o engine LLM→OR-Tools (Engine B). Em produção o código gerado corre
-# dentro do contentor Docker `horarios-solver` (que traz o OR-Tools); este extra só é
-# necessário para o runner alternativo por subprocesso ou para desenvolvimento local.
-solver = [
-    "ortools>=9.10,<10",
-]
 # Ferramentas de desenvolvimento; instalar com: pip install -e ".[dev]"
 dev = [
     "pytest>=8.0,<9.0",

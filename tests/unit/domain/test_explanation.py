@@ -25,7 +25,7 @@ from horarios.domain.services.explanation import (
 )
 
 
-def test_soft_breakdown_has_four_constraints() -> None:
+def test_soft_breakdown_has_all_constraints() -> None:
     problem = Problem(
         rooms=(Room(id="r1", name="A", capacity=30),),
         instructors=(Instructor(id="i1", name="Ana"),),
@@ -43,7 +43,7 @@ def test_soft_breakdown_has_four_constraints() -> None:
         )
     )
     breakdown = soft_breakdown(tt, problem)
-    assert [b.constraint_id for b in breakdown] == ["S1", "S2", "S3", "S4"]
+    assert [b.constraint_id for b in breakdown] == ["S1", "S2", "S3", "S4", "S5"]
 
 
 def test_explain_unplaced_identifies_no_room() -> None:
@@ -121,7 +121,7 @@ def _friday_problem() -> tuple[Problem, TimeSlot]:
                 programme="P",
                 instructor_id="i1",
                 group_ids=("g1",),
-                session_minutes=60,
+                weekly_minutes=60,
             ),
         ),
         events=(Event(id="c1#1", course_id="c1"),),

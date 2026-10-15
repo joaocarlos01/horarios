@@ -27,6 +27,7 @@ from horarios.domain.model import (
     StudentGroup,
     TimeSlot,
 )
+from horarios.domain.services.session_packing import pack_sessions
 
 _DAY_FROM_PT: dict[str, Day] = {
     "seg": Day.MONDAY,
@@ -170,10 +171,15 @@ class ExcelTemplateImporter:
         events: list[Event] = []
         for row in _rows(ws):
             code = clean_text(row.get("Código"))
-            instructor = clean_text(row.get("Docente"))
-            if code is None or instructor is None:
+            instructor = clean_text(row.get("Docente"))  # None = a contratar
+            if code is None:
                 continue
             weekly = as_int(row.get("SessõesSemana")) or 1
+            # As durações da folha excluíam o intervalo de 10 min (ex.: 80 = 90, 110 = 120);
+            # arredonda cada sessão para cima ao próximo slot de 30 min (absorve o intervalo).
+            per_session = as_int(row.get("DuraçãoMin")) or 60
+            per_session = ((per_session + 29) // 30) * 30
+            weekly_minutes = weekly * per_session
             online = str(row.get("Online") or "").strip().lower() in {"sim", "true", "1"}
             course = Course(
                 id=code,
@@ -182,14 +188,13 @@ class ExcelTemplateImporter:
                 year=as_int(row.get("Ano")),
                 instructor_id=instructor,
                 group_ids=_split(row.get("Turmas")),
-                weekly_sessions=weekly,
-                session_minutes=as_int(row.get("DuraçãoMin")) or 60,
+                weekly_minutes=weekly_minutes,
                 online=online,
                 required_features=frozenset(_split(row.get("FeaturesRequeridas"))),
             )
             courses.append(course)
-            for n in range(1, weekly + 1):
-                events.append(Event(id=f"{code}#{n}", course_id=code))
+            for i in range(len(pack_sessions(weekly_minutes))):
+                events.append(Event(id=f"{code}#{i + 1}", course_id=code, session_index=i))
         return tuple(courses), tuple(events)
 
     def _validate_references(
@@ -203,7 +208,7 @@ class ExcelTemplateImporter:
         group_ids = {g.id for g in groups}
         errors: list[str] = []
         for course in courses:
-            if course.instructor_id not in instructor_ids:
+            if course.instructor_id is not None and course.instructor_id not in instructor_ids:
                 errors.append(
                     f"Disciplina '{course.id}': docente '{course.instructor_id}' inexistente."
                 )

@@ -57,12 +57,13 @@ class GreedyConstructiveGenerator:
                 unplaced.append(event.id)
                 continue
             slot, room = placement
-            course = problem.course_of_event(event.id)
             assignments.append(Assignment(event_id=event.id, slot=slot, room_id=room.id))
             if not room.is_virtual:
                 room_busy[room.id].append(slot)
-            instructor_busy[course.instructor_id].append(slot)
-            for gid in course.group_ids:
+            instructor_id = problem.event_instructor_id(event.id)
+            if instructor_id is not None:
+                instructor_busy[instructor_id].append(slot)
+            for gid in problem.event_group_ids(event.id):
                 group_busy[gid].append(slot)
 
         return GenerationResult(
@@ -74,11 +75,10 @@ class GreedyConstructiveGenerator:
         """Ordena os eventos do mais restrito para o menos (heurística de dificuldade)."""
 
         def difficulty(event: Event) -> tuple[int, int, int]:
-            course = problem.course_of_event(event.id)
             return (
                 problem.required_capacity(event.id),
-                course.session_minutes,
-                len(course.required_features),
+                problem.event_duration(event.id),
+                len(problem.event_required_features(event.id)),
             )
 
         return sorted(problem.events, key=difficulty, reverse=True)
@@ -93,27 +93,40 @@ class GreedyConstructiveGenerator:
         group_busy: dict[str, list[TimeSlot]],
     ) -> tuple[TimeSlot, Room] | None:
         course = problem.course_of_event(event.id)
-        instructor = problem.instructor(course.instructor_id)
+        instructor_id = problem.event_instructor_id(event.id)
+        instructor = problem.instructor(instructor_id) if instructor_id is not None else None
+        group_ids = problem.event_group_ids(event.id)
         needed = problem.required_capacity(event.id)
+        duration = problem.event_duration(event.id)
+        block_online = problem.event_online(event.id)
+        features = problem.event_required_features(event.id)
+        shift_window = problem.shift_window(course.shift) if course.shift else None
 
         for day, start in self._starts:
-            end = add_minutes(start, course.session_minutes)
+            if day == Day.SATURDAY and not course.saturday:
+                continue  # H9 — curso sem aulas ao sábado
+            end = add_minutes(start, duration)
             if end is None or end > self._day_end:
                 continue
             slot = TimeSlot(day=day, start=start, end=end)
 
-            if _overlaps_any(slot, instructor_busy[course.instructor_id]):
+            if shift_window is not None and not shift_window.contains(slot):
+                continue  # H6
+            if instructor_id is not None and _overlaps_any(slot, instructor_busy[instructor_id]):
                 continue  # H1
-            if any(slot.overlaps(blocked) for blocked in instructor.unavailability):
+            if instructor is not None and any(
+                slot.overlaps(blocked) for blocked in instructor.unavailability
+            ):
                 continue  # H5
-            if any(_overlaps_any(slot, group_busy[gid]) for gid in course.group_ids):
+            if any(_overlaps_any(slot, group_busy[gid]) for gid in group_ids):
                 continue  # H2
 
-            # Disciplinas online usam a sala virtual (sem competir por salas físicas).
-            if course.online and virtual_room is not None:
+            # Sessões online (por bloco ou por dia-online do programa) usam a sala virtual.
+            online = block_online or problem.programme_online(course.programme, day)
+            if online and virtual_room is not None:
                 return slot, virtual_room
 
-            room = self._find_room(problem, slot, needed, course.required_features, room_busy)
+            room = self._find_room(problem, slot, needed, features, room_busy)
             if room is not None:
                 return slot, room
         return None
@@ -137,6 +150,8 @@ class GreedyConstructiveGenerator:
                 continue
             if _overlaps_any(slot, room_busy[room.id]):
                 continue
+            if any(slot.overlaps(blocked) for blocked in room.unavailability):
+                continue  # H8 — sala indisponível (cenário)
             if best is None or room.capacity < best.capacity:
                 best = room
         return best

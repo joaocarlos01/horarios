@@ -349,23 +349,41 @@ def _derive_groups(
     courses: dict[_CourseKey, _CourseAgg],
     codes: dict[_CourseKey, str],
 ) -> tuple[dict[str, tuple[str, int | None, str | None, str]], dict[_CourseKey, str]]:
-    """Deriva as turmas e o mapa disciplina → turma.
+    """Deriva as turmas e o mapa disciplina → turma(s).
 
-    Licenciaturas (com Ano) partilham a coorte Curso+Ano+Turno. Mestrados (sem Ano) recebem
-    **uma coorte por disciplina**, evitando turmas-monstro que fundiam várias coortes num só
-    grupo impossível de escalonar.
+    Licenciaturas (com Ano) partilham a coorte Curso+Ano+Turno. Uma disciplina de **nível ano**
+    (turno em branco — tipicamente teórica) é atribuída a **todos os turnos** desse Curso+Ano:
+    assim o conflito de turma (H2) apanha choques entre a teórica (todo o ano) e as práticas de
+    cada turno, mas deixa as práticas de turnos diferentes em paralelo. Mestrados (sem Ano)
+    recebem uma coorte por disciplina, evitando turmas-monstro impossíveis de escalonar.
     """
+    turnos_by_year: dict[tuple[str, int], set[str]] = {}
+    for agg in courses.values():
+        if agg.year is not None and agg.turno:
+            turnos_by_year.setdefault((agg.programme, agg.year), set()).add(agg.turno)
+
     group_rows: dict[str, tuple[str, int | None, str | None, str]] = {}
     course_group: dict[_CourseKey, str] = {}
     for ckey, agg in courses.items():
-        if agg.year is not None:
-            gcode = group_code(agg.programme, agg.year, agg.turno)
-            name = ""
-        else:
+        if agg.year is None:
             gcode = f"T-{codes[ckey]}"
-            name = agg.name
+            group_rows.setdefault(gcode, (agg.programme, None, agg.turno, agg.name))
+        elif agg.turno:
+            gcode = group_code(agg.programme, agg.year, agg.turno)
+            group_rows.setdefault(gcode, (agg.programme, agg.year, agg.turno, ""))
+        else:
+            turnos = sorted(turnos_by_year.get((agg.programme, agg.year), set()))
+            if turnos:
+                turno_codes: list[str] = []
+                for turno in turnos:
+                    tcode = group_code(agg.programme, agg.year, turno)
+                    group_rows.setdefault(tcode, (agg.programme, agg.year, turno, ""))
+                    turno_codes.append(tcode)
+                gcode = ";".join(turno_codes)
+            else:
+                gcode = group_code(agg.programme, agg.year, None)
+                group_rows.setdefault(gcode, (agg.programme, agg.year, None, ""))
         course_group[ckey] = gcode
-        group_rows.setdefault(gcode, (agg.programme, agg.year, agg.turno, name))
     return group_rows, course_group
 
 

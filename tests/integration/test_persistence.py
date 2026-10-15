@@ -19,6 +19,7 @@ from horarios.domain.model import (
     Problem,
     Room,
     StudentGroup,
+    TeachingBlock,
     TimeSlot,
 )
 
@@ -56,8 +57,7 @@ def _problem() -> Problem:
                 year=1,
                 instructor_id="D001",
                 group_ids=("INF1",),
-                weekly_sessions=2,
-                session_minutes=90,
+                weekly_minutes=180,
                 online=False,
                 required_features=frozenset({"computadores"}),
             ),
@@ -85,11 +85,84 @@ def test_save_and_load_roundtrip(repo: SqlProblemRepository) -> None:
     course = loaded.course("INF-AED")
     assert course.instructor_id == "D001"
     assert set(course.group_ids) == {"INF1"}
-    assert course.session_minutes == 90
+    assert course.weekly_minutes == 180
     assert course.required_features == frozenset({"computadores"})
 
-    # eventos derivados das disciplinas (weekly_sessions=2)
+    # eventos derivados da carga semanal (180 min -> 2 sessões: 120 + 60)
     assert len(loaded.events) == 2
+
+
+def test_per_turno_replicates_courses(repo: SqlProblemRepository) -> None:
+    problem = Problem(
+        rooms=(Room(id="R", name="R", capacity=40),),
+        instructors=(Instructor(id="D1", name="Ana"),),
+        groups=(
+            StudentGroup(id="INF1-TA", name="TA", size=20),
+            StudentGroup(id="INF1-TB", name="TB", size=20),
+        ),
+        courses=(
+            Course(
+                id="C", name="C", programme="INF", year=1, instructor_id="D1",
+                group_ids=("INF1-TA", "INF1-TB"), weekly_minutes=90, per_turno=True,
+            ),
+        ),
+        events=(Event(id="C#1", course_id="C"),),
+    )
+    pid = repo.save("P", problem)
+    loaded = repo.load(pid)
+
+    assert {c.id for c in loaded.courses} == {"C-TA", "C-TB"}
+    assert all(len(c.group_ids) == 1 for c in loaded.courses)  # cada um, 1 turno
+    assert {e.id for e in loaded.events} == {"C-TA#1", "C-TB#1"}
+
+
+def test_split_block_derives_consistent_subgroups(repo: SqlProblemRepository) -> None:
+    """Um bloco com num_turnos=3 gera os subgrupos GE2§1..§3; a comum expande-se para eles."""
+    problem = Problem(
+        rooms=(Room(id="R", name="R", capacity=200),),
+        instructors=(Instructor(id="D1", name="Ana"),),
+        groups=(StudentGroup(id="GE2", name="GE 2º", size=90),),
+        courses=(
+            Course(
+                id="SPLIT",
+                name="Prática",
+                programme="GE",
+                year=2,
+                group_ids=("GE2",),
+                enrollment=90,
+                blocks=(
+                    TeachingBlock(
+                        kind="TP",
+                        instructor_id="D1",
+                        session_minutes=(90,),
+                        group_ids=("GE2",),
+                        num_turnos=3,
+                    ),
+                ),
+            ),
+            Course(
+                id="COMUM",
+                name="Teoria",
+                programme="GE",
+                year=2,
+                instructor_id="D1",
+                group_ids=("GE2",),
+                weekly_minutes=90,
+            ),
+        ),
+        events=(),
+    )
+    loaded = repo.load(repo.save("P", problem))
+
+    assert {g.id for g in loaded.groups if "§" in g.id} == {"GE2§1", "GE2§2", "GE2§3"}
+    split = loaded.course("SPLIT")
+    assert len(split.blocks) == 3
+    assert {b.group_ids[0] for b in split.blocks} == {"GE2§1", "GE2§2", "GE2§3"}
+    # comum (homogénea) expande a audiência para os subgrupos.
+    assert set(loaded.course("COMUM").group_ids) == {"GE2§1", "GE2§2", "GE2§3"}
+    # capacidade por turno = enrollment / num_turnos = 90 / 3.
+    split_ev = next(e for e in loaded.events if e.course_id == "SPLIT")
+    assert loaded.required_capacity(split_ev.id) == 30
 
 
 def test_list_and_missing(repo: SqlProblemRepository) -> None:

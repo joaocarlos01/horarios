@@ -151,24 +151,36 @@ class SimulatedAnnealingOptimizer:
     ) -> Assignment | None:
         event_id = event.id
         course = problem.course_of_event(event_id)
-        instructor = problem.instructor(course.instructor_id)
+        instructor_id = problem.event_instructor_id(event_id)
+        instructor = problem.instructor(instructor_id) if instructor_id is not None else None
+        group_ids = problem.event_group_ids(event_id)
         needed = problem.required_capacity(event_id)
+        duration = problem.event_duration(event_id)
+        block_online = problem.event_online(event_id)
+        shift_window = problem.shift_window(course.shift) if course.shift else None
 
         for _ in range(self._room_attempts):
             day, start = self._starts[rng.randrange(len(self._starts))]
-            end = add_minutes(start, course.session_minutes)
+            end = add_minutes(start, duration)
             if end is None or end > self._day_end:
                 continue
+            if day == Day.SATURDAY and not course.saturday:
+                continue  # H9 — curso sem aulas ao sábado
             slot = TimeSlot(day=day, start=start, end=end)
 
-            if _overlaps_any(slot, instructor_busy[course.instructor_id]):
+            if shift_window is not None and not shift_window.contains(slot):
                 continue
-            if any(slot.overlaps(blocked) for blocked in instructor.unavailability):
+            if instructor_id is not None and _overlaps_any(slot, instructor_busy[instructor_id]):
                 continue
-            if any(_overlaps_any(slot, group_busy[gid]) for gid in course.group_ids):
+            if instructor is not None and any(
+                slot.overlaps(blocked) for blocked in instructor.unavailability
+            ):
+                continue
+            if any(_overlaps_any(slot, group_busy[gid]) for gid in group_ids):
                 continue
 
-            if course.online and virtual_room is not None:
+            online = block_online or problem.programme_online(course.programme, day)
+            if online and virtual_room is not None:
                 return Assignment(event_id=event_id, slot=slot, room_id=virtual_room.id)
 
             feasible = [
@@ -177,6 +189,7 @@ class SimulatedAnnealingOptimizer:
                 if not room.is_virtual
                 and room.capacity >= needed
                 and not _overlaps_any(slot, room_busy[room.id])
+                and not any(slot.overlaps(b) for b in room.unavailability)  # H8
             ]
             if feasible:
                 room = feasible[rng.randrange(len(feasible))]
@@ -193,17 +206,20 @@ class SimulatedAnnealingOptimizer:
         *,
         add: bool,
     ) -> None:
-        course = problem.course_of_event(assignment.event_id)
+        instructor_id = problem.event_instructor_id(assignment.event_id)
+        group_ids = problem.event_group_ids(assignment.event_id)
         room = problem.room(assignment.room_id)
         if add:
             if not room.is_virtual:
                 room_busy[assignment.room_id].append(assignment.slot)
-            instructor_busy[course.instructor_id].append(assignment.slot)
-            for gid in course.group_ids:
+            if instructor_id is not None:
+                instructor_busy[instructor_id].append(assignment.slot)
+            for gid in group_ids:
                 group_busy[gid].append(assignment.slot)
         else:
             if not room.is_virtual:
                 room_busy[assignment.room_id].remove(assignment.slot)
-            instructor_busy[course.instructor_id].remove(assignment.slot)
-            for gid in course.group_ids:
+            if instructor_id is not None:
+                instructor_busy[instructor_id].remove(assignment.slot)
+            for gid in group_ids:
                 group_busy[gid].remove(assignment.slot)

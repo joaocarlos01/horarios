@@ -121,7 +121,7 @@ def test_full_flow_authenticated(client: TestClient, tmp_path: Path) -> None:
 
     diag = client.get("/api/diagnosis").json()
     assert diag["viable"] is True
-    assert len(diag["soft_breakdown"]) == 4
+    assert len(diag["soft_breakdown"]) == 5
 
     answer = client.post("/api/ask", json={"question": "Como está o horário?"})
     assert "horário" in answer.json()["answer"]
@@ -164,3 +164,207 @@ def test_problem_persistence_and_crud(client: TestClient, tmp_path: Path) -> Non
     summary = client.post(f"/api/problems/{pid}/select")
     assert summary.json()["events"] == 2
     assert client.post("/api/optimize", json={"iterations": 300}).json()["hard_violations"] == 0
+
+
+def test_version_tree_flow(client: TestClient, tmp_path: Path) -> None:
+    template = tmp_path / "t.xlsx"
+    _build_template(template)
+    client.post("/api/problems/import", json={"name": "V", "path": str(template)})
+    client.post("/api/optimize", json={"iterations": 300})
+
+    # Gravar versão (raiz).
+    root = client.post("/api/versions", json={"name": "Base"}).json()
+    assert root["kind"] == "optimized"
+    assert root["parent_id"] is None
+    assert len(client.get("/api/versions").json()) == 1
+
+    # Ramificar num cenário (filho).
+    child = client.post(f"/api/versions/{root['id']}/branch", json={"name": "Cenário"}).json()
+    assert child["parent_id"] == root["id"]
+    assert child["kind"] == "scenario"
+    assert len(client.get("/api/versions").json()) == 2
+
+    # Carregar uma versão como horário ativo.
+    loaded = client.post(f"/api/versions/{root['id']}/load")
+    assert loaded.status_code == 200
+    assert loaded.json()["placed"] == root["placed"]
+
+    # Comparar lado-a-lado.
+    cmp = client.get(f"/api/versions/{root['id']}/compare/{child['id']}").json()
+    assert cmp["left"]["version"]["id"] == root["id"]
+    assert cmp["right"]["version"]["id"] == child["id"]
+    assert len(cmp["left"]["entries"]) == root["placed"]
+
+    # Apagar uma versão com filhos é bloqueado.
+    assert client.delete(f"/api/versions/{root['id']}").status_code == 409
+
+    # Apagar o filho e depois a raiz.
+    assert client.delete(f"/api/versions/{child['id']}").status_code == 200
+    assert client.delete(f"/api/versions/{root['id']}").status_code == 200
+    assert client.get("/api/versions").json() == []
+
+
+def test_save_version_requires_working_timetable(client: TestClient, tmp_path: Path) -> None:
+    template = tmp_path / "t.xlsx"
+    _build_template(template)
+    client.post("/api/problems/import", json={"name": "X", "path": str(template)})
+    # Sem gerar horário: não há o que gravar.
+    assert client.post("/api/versions", json={"name": "x"}).status_code == 409
+
+
+def test_save_version_requires_persisted_instance(client: TestClient, tmp_path: Path) -> None:
+    template = tmp_path / "t.xlsx"
+    _build_template(template)
+    client.post("/api/import", json={"path": str(template)})  # em memória, não persistido
+    client.post("/api/optimize", json={"iterations": 200})
+    assert client.post("/api/versions", json={"name": "x"}).status_code == 409
+
+
+def test_edit_move_reports_conflicts(client: TestClient, tmp_path: Path) -> None:
+    template = tmp_path / "t.xlsx"
+    _build_template(template)
+    client.post("/api/problems/import", json={"name": "E", "path": str(template)})
+    client.post("/api/optimize", json={"iterations": 300})
+
+    entries = client.get("/api/timetable").json()
+    assert len(entries) >= 2
+    e0, e1 = entries[0]["event_id"], entries[1]["event_id"]
+
+    # Mover é válido e devolve resultado + conflitos.
+    moved = client.post(
+        "/api/timetable/move",
+        json={"event_id": e0, "day": 2, "start": "09:00", "room_id": "SI2"},
+    )
+    assert moved.status_code == 200
+    assert "run_result" in moved.json()
+
+    # Empilhar e1 no mesmo slot/sala gera conflitos, todos a envolver e1.
+    stacked = client.post(
+        "/api/timetable/move",
+        json={"event_id": e1, "day": 2, "start": "09:00", "room_id": "SI2"},
+    ).json()
+    assert len(stacked["conflicts"]) > 0
+    assert all(e1 in c["involved"] for c in stacked["conflicts"])
+
+    # Entradas inválidas.
+    assert (
+        client.post(
+            "/api/timetable/move",
+            json={"event_id": e0, "day": 9, "start": "09:00", "room_id": "SI2"},
+        ).status_code
+        == 400
+    )
+    assert (
+        client.post(
+            "/api/timetable/move",
+            json={"event_id": "NOPE", "day": 2, "start": "09:00", "room_id": "SI2"},
+        ).status_code
+        == 404
+    )
+    assert (
+        client.post(
+            "/api/timetable/move",
+            json={"event_id": e0, "day": 2, "start": "09:00", "room_id": "ZZ"},
+        ).status_code
+        == 404
+    )
+
+
+def test_edit_swap_and_unassign(client: TestClient, tmp_path: Path) -> None:
+    template = tmp_path / "t.xlsx"
+    _build_template(template)
+    client.post("/api/problems/import", json={"name": "S", "path": str(template)})
+    client.post("/api/optimize", json={"iterations": 300})
+
+    entries = client.get("/api/timetable").json()
+    a, b = entries[0]["event_id"], entries[1]["event_id"]
+
+    assert client.post("/api/timetable/swap", json={"event_a": a, "event_b": b}).status_code == 200
+
+    before = len(client.get("/api/timetable").json())
+    un = client.post("/api/timetable/unassign", json={"event_id": a}).json()
+    assert un["run_result"]["placed"] == before - 1
+
+    # Trocar com um evento não agendado é rejeitado.
+    assert client.post("/api/timetable/swap", json={"event_a": a, "event_b": b}).status_code == 409
+
+
+def test_scenario_flow(client: TestClient, tmp_path: Path) -> None:
+    template = tmp_path / "t.xlsx"
+    _build_template(template)
+    client.post("/api/problems/import", json={"name": "C", "path": str(template)})
+    client.post("/api/optimize", json={"iterations": 300})
+    root = client.post("/api/versions", json={"name": "Base"}).json()
+    scen = client.post(f"/api/versions/{root['id']}/branch", json={"name": "Cenário"}).json()
+
+    # Adicionar alteração (SI2 indisponível 3ª feira) e listar.
+    ch = client.post(
+        f"/api/versions/{scen['id']}/changes",
+        json={"kind": "room_unavailable", "target": "SI2", "day": 2, "start": "08:00", "end": "23:00"},
+    )
+    assert ch.status_code == 200
+    assert len(client.get(f"/api/versions/{scen['id']}/changes").json()) == 1
+
+    # Re-resolver o cenário: continua viável e evita a 3ª feira (única sala indisponível).
+    r = client.post(f"/api/versions/{scen['id']}/resolve", json={"iterations": 300})
+    assert r.status_code == 200
+    assert r.json()["hard_violations"] == 0
+    entries = client.get("/api/timetable").json()
+    assert entries and all(e["day_index"] != 2 for e in entries)
+
+    # Intervalo inválido → 400.
+    assert (
+        client.post(
+            f"/api/versions/{scen['id']}/changes",
+            json={"kind": "room_unavailable", "target": "SI2", "day": 2, "start": "10:00", "end": "09:00"},
+        ).status_code
+        == 400
+    )
+
+    # Remover a alteração.
+    assert client.delete(f"/api/scenario-changes/{ch.json()['id']}").status_code == 200
+    assert client.get(f"/api/versions/{scen['id']}/changes").json() == []
+
+    # Alterações só se aplicam a cenários: no root (optimized) → 409.
+    assert (
+        client.post(
+            f"/api/versions/{root['id']}/changes",
+            json={"kind": "room_unavailable", "target": "SI2", "day": 2, "start": "08:00", "end": "23:00"},
+        ).status_code
+        == 409
+    )
+
+
+def test_agent_chat_falls_back_without_ollama(client: TestClient, tmp_path: Path) -> None:
+    template = tmp_path / "t.xlsx"
+    _build_template(template)
+    client.post("/api/problems/import", json={"name": "A", "path": str(template)})
+    client.post("/api/optimize", json={"iterations": 300})
+
+    # Sem Ollama a correr nos testes, o agente recorre ao assistente determinístico.
+    reply = client.post("/api/agent/chat", json={"question": "como está o horário?"})
+    assert reply.status_code == 200
+    body = reply.json()
+    assert body["answer"]
+    assert body["proposed_actions"] == []
+
+
+def test_agent_act_executes_confirmed_move(client: TestClient, tmp_path: Path) -> None:
+    template = tmp_path / "t.xlsx"
+    _build_template(template)
+    client.post("/api/problems/import", json={"name": "B", "path": str(template)})
+    client.post("/api/optimize", json={"iterations": 300})
+
+    event_id = client.get("/api/timetable").json()[0]["event_id"]
+    acted = client.post(
+        "/api/agent/act",
+        json={
+            "tool": "move_event",
+            "args": {"event_id": event_id, "day": 2, "start": "09:00", "room_id": "SI2"},
+        },
+    )
+    assert acted.status_code == 200
+    assert "run_result" in acted.json()
+
+    # Ferramenta desconhecida → 400.
+    assert client.post("/api/agent/act", json={"tool": "nope", "args": {}}).status_code == 400

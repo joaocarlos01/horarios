@@ -22,6 +22,8 @@ class Room(BaseModel):
     features: frozenset[str] = frozenset()
     is_virtual: bool = False
     """Salas virtuais (ex.: ``Teams``) não impõem restrição de capacidade física."""
+    unavailability: frozenset[TimeSlot] = frozenset()
+    """Slots em que a sala não pode ser usada (restrição hard H8) — ex.: cenários "e-se"."""
 
 
 class Instructor(BaseModel):
@@ -31,6 +33,11 @@ class Instructor(BaseModel):
 
     id: str
     name: str
+    active: bool = True
+    """Se ``False``, o docente está excluído da atribuição: os eventos que lhe estariam
+    atribuídos são tratados como "a contratar" (sem H1/H5), tal como um docente em falta."""
+    category: str | None = None
+    """Vínculo do docente (ex.: ``quadro``, ``contratado``). Informativo — sem efeito no motor."""
     unavailability: frozenset[TimeSlot] = frozenset()
     """Slots em que o docente não pode lecionar (restrição hard H5)."""
     preferences: frozenset[TimeSlot] = frozenset()

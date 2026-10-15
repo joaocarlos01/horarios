@@ -12,14 +12,18 @@ import {
   type Room,
 } from "@/lib/api";
 import { EntityCrud, type EntityConfig, type FormValues } from "@/components/entity-crud";
+import { BlockManager } from "@/components/block-manager";
+import { ProgrammeManager } from "@/components/programme-manager";
 import { Badge, Button, Card } from "@/components/ui";
 
-type Tab = "salas" | "docentes" | "turmas" | "disciplinas";
+type Tab = "cursos" | "salas" | "docentes" | "turmas" | "disciplinas" | "blocos";
 const TABS: { key: Tab; label: string }[] = [
+  { key: "cursos", label: "Cursos" },
   { key: "salas", label: "Salas" },
   { key: "docentes", label: "Docentes" },
   { key: "turmas", label: "Turmas" },
   { key: "disciplinas", label: "Disciplinas" },
+  { key: "blocos", label: "Blocos" },
 ];
 
 // Conversores de valores do formulário (string/boolean) para os DTOs.
@@ -32,6 +36,7 @@ const list = (v: string | boolean) =>
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+const fmtHours = (m: number) => (m % 60 === 0 ? `${m / 60}h` : `${Math.floor(m / 60)}h${m % 60}`);
 
 export default function ConfiguracaoPage() {
   const [problems, setProblems] = useState<Problem[]>([]);
@@ -41,6 +46,14 @@ export default function ConfiguracaoPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Dados para a aba "Blocos" (os blocos são configurados por disciplina).
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [instructors, setInstructors] = useState<Instructor[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
+  const [selectedProgramme, setSelectedProgramme] = useState<string>("");
+  const [courseFilter, setCourseFilter] = useState<string>("");
+
   const refreshProblems = useCallback(async () => {
     setProblems(await api.listProblems());
   }, []);
@@ -48,6 +61,22 @@ export default function ConfiguracaoPage() {
   useEffect(() => {
     refreshProblems().catch(() => setError("Não foi possível ligar ao servidor."));
   }, [refreshProblems]);
+
+  useEffect(() => {
+    if ((tab !== "blocos" && tab !== "disciplinas") || activeId === null) return;
+    Promise.all([api.courses(activeId), api.instructors(activeId), api.groups(activeId)])
+      .then(([cs, is, gs]) => {
+        setCourses(cs);
+        setInstructors(is);
+        setGroups(gs);
+        const progs = [...new Set(cs.map((c) => c.programme).filter(Boolean))] as string[];
+        const prog = progs[0] ?? "";
+        const inProg = cs.filter((c) => !prog || c.programme === prog);
+        setSelectedProgramme(prog);
+        setSelectedCourseId(inProg[0]?.id ?? null);
+      })
+      .catch(() => setError("Não foi possível carregar os dados dos blocos."));
+  }, [tab, activeId]);
 
   async function selectProblem(id: number) {
     setBusy(true);
@@ -85,6 +114,13 @@ export default function ConfiguracaoPage() {
   }
 
   const pid = activeId;
+  const selectedCourse = courses.find((c) => c.id === selectedCourseId) ?? null;
+  const programmes = [...new Set(courses.map((c) => c.programme).filter(Boolean))].sort((a, b) =>
+    String(a).localeCompare(String(b), "pt"),
+  ) as string[];
+  const coursesInProgramme = selectedProgramme
+    ? courses.filter((c) => c.programme === selectedProgramme)
+    : courses;
 
   const roomsConfig: EntityConfig<Room> | null = pid === null ? null : {
     title: "Sala",
@@ -128,18 +164,41 @@ export default function ConfiguracaoPage() {
     fields: [
       { key: "code", label: "Código", type: "text" },
       { key: "name", label: "Nome", type: "text" },
+      { key: "active", label: "Ativo", type: "boolean", default: true },
+      {
+        key: "category",
+        label: "Vínculo",
+        type: "select",
+        options: [
+          { value: "", label: "—" },
+          { value: "quadro", label: "Quadro" },
+          { value: "contratado", label: "Contratado" },
+        ],
+      },
     ],
     columns: [
       { key: "code", label: "Código" },
       { key: "name", label: "Nome" },
+      {
+        key: "category",
+        label: "Vínculo",
+        render: (i) =>
+          i.category === "quadro" ? "Quadro" : i.category === "contratado" ? "Contratado" : "—",
+      },
+      { key: "active", label: "Estado", render: (i) => (i.active ? "Ativo" : "Inativo") },
     ],
     load: () => api.instructors(pid),
     save: (v: FormValues, id) => {
-      const data = { code: str(v.code), name: str(v.name) };
+      const data = {
+        code: str(v.code),
+        name: str(v.name),
+        active: Boolean(v.active),
+        category: strOrNull(v.category),
+      };
       return (id ? api.updateInstructor(id, data) : api.createInstructor(pid, data)).then(() => {});
     },
     remove: (id) => api.deleteInstructor(id),
-    toValues: (i) => ({ code: i.code, name: i.name }),
+    toValues: (i) => ({ code: i.code, name: i.name, active: i.active, category: i.category ?? "" }),
   };
 
   const groupsConfig: EntityConfig<Group> | null = pid === null ? null : {
@@ -187,31 +246,40 @@ export default function ConfiguracaoPage() {
     fields: [
       { key: "code", label: "Código", type: "text" },
       { key: "name", label: "Nome", type: "text" },
-      { key: "weekly_sessions", label: "Sessões/semana", type: "number" },
-      { key: "session_minutes", label: "Duração (min)", type: "number" },
+      { key: "total_hours", label: "Carga total do período (h)", type: "number" },
+      { key: "enrollment", label: "Inscritos (vazio = usar turmas)", type: "number" },
       { key: "online", label: "Online", type: "boolean" },
       { key: "programme", label: "Curso", type: "text" },
       { key: "year", label: "Ano", type: "number" },
-      { key: "instructor_code", label: "Código do docente", type: "text" },
+      { key: "instructor_code", label: "Código do docente (vazio = a contratar)", type: "text" },
       { key: "group_codes", label: "Códigos das turmas (por vírgula)", type: "list" },
       { key: "required_features", label: "Features requeridas (por vírgula)", type: "list" },
     ],
     columns: [
       { key: "code", label: "Código" },
       { key: "name", label: "Nome" },
-      { key: "instructor_code", label: "Docente" },
+      { key: "instructor_code", label: "Docente", render: (c) => c.instructor_code || "A contratar" },
       { key: "group_codes", label: "Turmas", render: (c) => c.group_codes.join(", ") },
-      { key: "weekly_sessions", label: "Sess." },
+      { key: "total_minutes", label: "Carga total", render: (c) => fmtHours(c.total_minutes) },
+      { key: "weekly_minutes", label: "Carga/sem", render: (c) => fmtHours(c.weekly_minutes) },
+      { key: "enrollment", label: "Inscritos", render: (c) => (c.enrollment !== null ? String(c.enrollment) : "—") },
       { key: "online", label: "Online", render: (c) => (c.online ? "Sim" : "Não") },
     ],
-    load: () => api.courses(pid),
+    load: () =>
+      api
+        .courses(pid)
+        .then((cs) =>
+          courseFilter ? cs.filter((c) => (c.programme ?? "") === courseFilter) : cs,
+        ),
     save: (v: FormValues, id) => {
       const data = {
         code: str(v.code),
         name: str(v.name),
-        weekly_sessions: num(v.weekly_sessions, 1),
-        session_minutes: num(v.session_minutes, 60),
+        weekly_minutes: 60, // o backend recalcula a partir de total_minutes ÷ semanas letivas
+        total_minutes: Math.round(num(v.total_hours, 1) * 60),
+        enrollment: numOrNull(v.enrollment),
         online: Boolean(v.online),
+        per_turno: false,
         programme: strOrNull(v.programme),
         year: numOrNull(v.year),
         instructor_code: strOrNull(v.instructor_code),
@@ -224,8 +292,8 @@ export default function ConfiguracaoPage() {
     toValues: (c) => ({
       code: c.code,
       name: c.name,
-      weekly_sessions: String(c.weekly_sessions),
-      session_minutes: String(c.session_minutes),
+      total_hours: String(c.total_minutes / 60),
+      enrollment: c.enrollment !== null ? String(c.enrollment) : "",
       online: c.online,
       programme: c.programme ?? "",
       year: c.year !== null ? String(c.year) : "",
@@ -305,6 +373,7 @@ export default function ConfiguracaoPage() {
             ))}
           </div>
 
+          {tab === "cursos" && <ProgrammeManager key={`cursos-${pid}`} problemId={pid} />}
           {tab === "salas" && roomsConfig && (
             <EntityCrud key={`salas-${pid}`} config={roomsConfig} />
           )}
@@ -315,7 +384,87 @@ export default function ConfiguracaoPage() {
             <EntityCrud key={`turmas-${pid}`} config={groupsConfig} />
           )}
           {tab === "disciplinas" && coursesConfig && (
-            <EntityCrud key={`disciplinas-${pid}`} config={coursesConfig} />
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="curso-disc" className="block text-sm font-medium text-gray-700">
+                  Filtrar por curso
+                </label>
+                <select
+                  id="curso-disc"
+                  value={courseFilter}
+                  onChange={(e) => setCourseFilter(e.target.value)}
+                  className="mt-1 min-w-56 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-900 focus:outline-none"
+                >
+                  <option value="">Todos os cursos</option>
+                  {programmes.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <EntityCrud key={`disciplinas-${pid}-${courseFilter}`} config={coursesConfig} />
+            </div>
+          )}
+          {tab === "blocos" && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-4">
+                <div>
+                  <label htmlFor="curso-blocos" className="block text-sm font-medium text-gray-700">
+                    Curso
+                  </label>
+                  <select
+                    id="curso-blocos"
+                    value={selectedProgramme}
+                    onChange={(e) => {
+                      const prog = e.target.value;
+                      setSelectedProgramme(prog);
+                      const inProg = courses.filter((c) => c.programme === prog);
+                      setSelectedCourseId(inProg[0]?.id ?? null);
+                    }}
+                    className="mt-1 min-w-56 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-900 focus:outline-none"
+                  >
+                    {programmes.length === 0 && <option value="">Sem cursos</option>}
+                    {programmes.map((p) => (
+                      <option key={p} value={p}>
+                        {p}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label
+                    htmlFor="disciplina-blocos"
+                    className="block text-sm font-medium text-gray-700"
+                  >
+                    Disciplina
+                  </label>
+                  <select
+                    id="disciplina-blocos"
+                    value={selectedCourseId ?? ""}
+                    onChange={(e) => setSelectedCourseId(Number(e.target.value))}
+                    className="mt-1 min-w-56 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-900 focus:outline-none"
+                  >
+                    <option value="" disabled>
+                      {coursesInProgramme.length ? "Selecionar…" : "Sem disciplinas"}
+                    </option>
+                    {coursesInProgramme.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.code} — {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              {selectedCourse && (
+                <BlockManager
+                  key={selectedCourse.id}
+                  course={selectedCourse}
+                  instructors={instructors}
+                  groups={groups}
+                />
+              )}
+            </div>
           )}
         </div>
       )}

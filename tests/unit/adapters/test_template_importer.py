@@ -48,7 +48,7 @@ def _build_template(path: Path, *, broken_ref: bool = False) -> None:
     )
     turma_ref = "INEXISTENTE" if broken_ref else "INF1"
     disc.append(
-        ["INF-AED", "Algoritmos", "INF", 1, "D001", turma_ref, 2, 110, "TP", "computadores"]
+        ["INF-AED", "Algoritmos", "INF", 1, "D001", turma_ref, 2, 90, "TP", "computadores"]
     )
 
     wb.save(path)
@@ -64,7 +64,7 @@ def test_import_builds_problem(tmp_path: Path) -> None:
     assert len(problem.instructors) == 1
     assert len(problem.groups) == 1
     assert len(problem.courses) == 1
-    # weekly_sessions=2 -> 2 eventos expandidos.
+    # carga semanal 2×90=180 min -> 2 sessões (120 + 60).
     assert len(problem.events) == 2
     assert {e.id for e in problem.events} == {"INF-AED#1", "INF-AED#2"}
 
@@ -79,7 +79,7 @@ def test_import_reads_unavailability_and_features(tmp_path: Path) -> None:
     assert len(instructor.unavailability) == 1
     course = problem.course("INF-AED")
     assert course.required_features == frozenset({"computadores"})
-    assert course.session_minutes == 110
+    assert course.weekly_minutes == 180
     assert problem.room("Teams").is_virtual
 
 

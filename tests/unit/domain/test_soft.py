@@ -77,14 +77,31 @@ def test_s2_penalizes_idle_gap() -> None:
     assert MinimizeIdleGaps().evaluate(back_to_back, problem) == []
 
 
-def test_s3_penalizes_overloaded_day() -> None:
-    problem = _two_session_problem()
+def _limited_problem(limit: int | None) -> Problem:
+    return Problem(
+        rooms=(Room(id="r1", name="A", capacity=30),),
+        instructors=(Instructor(id="i1", name="Ana"),),
+        groups=(StudentGroup(id="g1", name="T1", size=20),),
+        courses=(Course(id="c1", name="C1", programme="P", instructor_id="i1", group_ids=("g1",)),),
+        events=(Event(id="e1", course_id="c1"),),
+        daily_limits=(("P", limit),) if limit is not None else (),
+    )
+
+
+def test_s3_penalizes_day_over_configured_limit() -> None:
     heavy = Timetable(
         assignments=(Assignment(event_id="e1", slot=_slot(8, 0, 17, 0), room_id="r1"),)
     )
-    violations = BalanceWorkload().evaluate(heavy, problem)
+    violations = BalanceWorkload().evaluate(heavy, _limited_problem(480))
     assert len(violations) == 1
     assert violations[0].penalty == 1.0  # 540 - 480 = 60 min excesso
+
+
+def test_s3_no_penalty_without_configured_limit() -> None:
+    heavy = Timetable(
+        assignments=(Assignment(event_id="e1", slot=_slot(8, 0, 17, 0), room_id="r1"),)
+    )
+    assert BalanceWorkload().evaluate(heavy, _limited_problem(None)) == []
 
 
 def test_s4_penalizes_missing_features() -> None:

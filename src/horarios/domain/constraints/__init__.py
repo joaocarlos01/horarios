@@ -13,6 +13,7 @@ from horarios.domain.constraints.soft import (
     ALL_SOFT,
     BalanceWorkload,
     InstructorPreference,
+    LunchBreak,
     MinimizeIdleGaps,
     RoomSuitability,
 )
@@ -24,6 +25,7 @@ __all__ = [
     "Constraint",
     "InstructorPreference",
     "InstructorUnavailable",
+    "LunchBreak",
     "MinimizeIdleGaps",
     "NoGroupClash",
     "NoInstructorClash",

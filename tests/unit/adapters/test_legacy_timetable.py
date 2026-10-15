@@ -110,3 +110,23 @@ def test_derive_groups_masters_get_own_cohort() -> None:
     assert course_group[k3] != course_group[k4]  # mestrados distintos
     assert course_group[k3] == "T-Mgest-M1"
     assert len(group_rows) == 3
+
+
+def test_derive_groups_theoretical_spans_all_turnos() -> None:
+    # Teórica (turno None) + duas práticas (TA, TB) do mesmo curso/ano.
+    kt = ("Teo", "INF", 1, "Prof A", None)
+    ka = ("Pra", "INF", 1, "Prof A", "TA")
+    kb = ("Pra", "INF", 1, "Prof A", "TB")
+    courses = {
+        kt: _CourseAgg("Teo", "INF", 1, "Prof A", None),
+        ka: _CourseAgg("Pra", "INF", 1, "Prof A", "TA"),
+        kb: _CourseAgg("Pra", "INF", 1, "Prof A", "TB"),
+    }
+    codes = {kt: "INF-Teo", ka: "INF-Pra", kb: "INF-Pra2"}
+
+    _, course_group = _derive_groups(courses, codes)
+
+    # a teórica pertence a TODOS os turnos; cada prática ao seu turno.
+    assert course_group[kt] == "INF1-TA;INF1-TB"
+    assert course_group[ka] == "INF1-TA"
+    assert course_group[kb] == "INF1-TB"

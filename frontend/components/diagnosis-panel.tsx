@@ -19,6 +19,34 @@ export function DiagnosisPanel({ diagnosis }: { diagnosis: Diagnosis }) {
         </span>
       </div>
 
+      {diagnosis.hard_breakdown.length > 0 && (
+        <div>
+          <h3 className="mb-2 text-sm font-semibold text-red-700">
+            Violações rígidas (impedem a viabilidade)
+          </h3>
+          <ul className="space-y-2">
+            {diagnosis.hard_breakdown.map((h) => (
+              <li
+                key={h.constraint_id}
+                className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm"
+              >
+                <p className="font-medium text-red-800">
+                  [{h.constraint_id}] {h.description} — {h.count}
+                </p>
+                <ul className="mt-1 space-y-0.5 text-xs text-red-700">
+                  {h.samples.map((s, i) => (
+                    <li key={i}>• {s}</li>
+                  ))}
+                  {h.count > h.samples.length && (
+                    <li className="text-red-400">… e mais {h.count - h.samples.length}.</li>
+                  )}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div>
         <h3 className="mb-2 text-sm font-semibold text-gray-900">
           Penalização de qualidade (soft): {diagnosis.soft_total.toFixed(0)}

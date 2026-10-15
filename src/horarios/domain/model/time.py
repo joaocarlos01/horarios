@@ -78,3 +78,38 @@ class TimeSlot(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.day.pt_label} {self.start:%H:%M}-{self.end:%H:%M}"
+
+
+class ShiftWindow(BaseModel):
+    """Janela horária de um regime (ex.: ``diurno``, ``pos_laboral``).
+
+    Aplica-se a todos os dias: uma aula do regime só pode ser colocada se couber inteiramente
+    dentro de ``[start, end]``. Value object imutável.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    shift: str
+    start: time
+    end: time
+
+    @model_validator(mode="after")
+    def _check_interval(self) -> ShiftWindow:
+        if _minutes(self.start) >= _minutes(self.end):
+            raise ValueError(f"janela do regime '{self.shift}': início deve ser anterior ao fim")
+        return self
+
+    def contains(self, slot: TimeSlot) -> bool:
+        """Verdadeiro se o slot cabe inteiramente na janela (independente do dia)."""
+        return _minutes(self.start) <= _minutes(slot.start) and _minutes(slot.end) <= _minutes(
+            self.end
+        )
+
+
+class ProgrammeOnlineDay(BaseModel):
+    """Dia da semana em que as aulas de um curso/programa são online (usam sala virtual)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    programme: str
+    day: Day

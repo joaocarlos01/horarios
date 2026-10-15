@@ -33,7 +33,7 @@ def _problem() -> Problem:
                 programme="P",
                 instructor_id="i1",
                 group_ids=("g1",),
-                session_minutes=60,
+                weekly_minutes=60,
             ),
             Course(
                 id="c2",
@@ -41,7 +41,7 @@ def _problem() -> Problem:
                 programme="P",
                 instructor_id="i2",
                 group_ids=("g1",),
-                session_minutes=60,
+                weekly_minutes=60,
             ),
         ),
         events=(Event(id="c1#1", course_id="c1"), Event(id="c2#1", course_id="c2")),

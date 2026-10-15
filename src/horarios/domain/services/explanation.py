@@ -23,6 +23,19 @@ _SOFT_DESC: dict[str, str] = {
     "S2": "Janelas nos horários das turmas",
     "S3": "Distribuição da carga semanal",
     "S4": "Adequação pedagógica das salas",
+    "S5": "Hora de almoço das turmas",
+}
+
+_HARD_DESC: dict[str, str] = {
+    "H1": "Choque de docente",
+    "H2": "Choque de turma",
+    "H3": "Choque de sala",
+    "H4": "Capacidade de sala insuficiente",
+    "H5": "Docente indisponível",
+    "H6": "Fora da janela do regime",
+    "H7": "Dia online não respeitado",
+    "H8": "Sala indisponível",
+    "H9": "Aula ao sábado não permitida",
 }
 
 _REASON_TEXT: dict[str, str] = {
@@ -56,6 +69,16 @@ class UnplacedReason:
 
 
 @dataclass(frozen=True)
+class HardBreakdown:
+    """Violações hard de uma restrição: contagem e exemplos de mensagens."""
+
+    constraint_id: str
+    description: str
+    count: int
+    samples: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Diagnosis:
     """Diagnóstico global de um horário."""
 
@@ -65,6 +88,23 @@ class Diagnosis:
     soft_total: float
     soft_breakdown: tuple[ConstraintBreakdown, ...]
     unplaced_reasons: tuple[UnplacedReason, ...]
+    hard_breakdown: tuple[HardBreakdown, ...] = ()
+
+
+def hard_breakdown(timetable: Timetable, problem: Problem) -> list[HardBreakdown]:
+    """Violações hard desagregadas por restrição (H1–H9), com exemplos."""
+    by_id: dict[str, list[str]] = {}
+    for v in hard_violations(timetable, problem):
+        by_id.setdefault(v.constraint_id, []).append(v.message)
+    return [
+        HardBreakdown(
+            constraint_id=cid,
+            description=_HARD_DESC.get(cid, cid),
+            count=len(msgs),
+            samples=tuple(msgs[:5]),
+        )
+        for cid, msgs in sorted(by_id.items())
+    ]
 
 
 def soft_breakdown(timetable: Timetable, problem: Problem) -> list[ConstraintBreakdown]:
@@ -95,7 +135,9 @@ def _occupancy(
         course = problem.course_of_event(assignment.event_id)
         if not problem.room(assignment.room_id).is_virtual:
             room_busy[assignment.room_id].append(assignment.slot)
-        instructor_busy[course.instructor_id].append(assignment.slot)
+        instructor_id = problem.event_instructor_id(assignment.event_id)
+        if instructor_id is not None:
+            instructor_busy[instructor_id].append(assignment.slot)
         for gid in course.group_ids:
             group_busy[gid].append(assignment.slot)
     return room_busy, instructor_busy, group_busy
@@ -116,20 +158,24 @@ def explain_unplaced(
     starts = build_start_grid(DEFAULT_DAYS, first_start, last_start, step_minutes)
 
     course = problem.course_of_event(event_id)
-    instructor = problem.instructor(course.instructor_id)
+    instructor_id = problem.event_instructor_id(event_id)
+    instructor = problem.instructor(instructor_id) if instructor_id is not None else None
     needed = problem.required_capacity(event_id)
     has_virtual = any(r.is_virtual for r in problem.rooms)
 
+    duration = problem.event_duration(event_id)
     counts: Counter[str] = Counter()
     for day, start in starts:
-        end = add_minutes(start, course.session_minutes)
+        end = add_minutes(start, duration)
         if end is None or end > day_end:
             continue
         slot = TimeSlot(day=day, start=start, end=end)
-        if any(slot.overlaps(b) for b in instructor.unavailability):
+        if instructor is not None and any(slot.overlaps(b) for b in instructor.unavailability):
             counts["docente_indisponivel"] += 1
             continue
-        if any(slot.overlaps(b) for b in instructor_busy[course.instructor_id]):
+        if instructor_id is not None and any(
+            slot.overlaps(b) for b in instructor_busy[instructor_id]
+        ):
             counts["docente_ocupado"] += 1
             continue
         if any(slot.overlaps(b) for gid in course.group_ids for b in group_busy[gid]):
@@ -152,12 +198,12 @@ def explain_unplaced(
         course_name=course.name,
         reason=reason,
         detail=f"{course.name} ({needed} alunos): {_REASON_TEXT[reason]}.",
-        suggestion=_suggestion(reason, problem, course.instructor_id, needed),
+        suggestion=_suggestion(reason, problem, instructor_id, needed),
     )
 
 
-def _suggestion(reason: str, problem: Problem, instructor_id: str, needed: int) -> str:
-    if reason in {"docente_ocupado", "docente_indisponivel"}:
+def _suggestion(reason: str, problem: Problem, instructor_id: str | None, needed: int) -> str:
+    if reason in {"docente_ocupado", "docente_indisponivel"} and instructor_id is not None:
         name = problem.instructor(instructor_id).name
         return f"Relaxação mínima: aliviar a carga/indisponibilidade do docente {name}."
     if reason == "turma_ocupada":
@@ -196,13 +242,17 @@ def explain_assignment(
             trade_offs=(reason.suggestion,),
         )
 
-    instructor = problem.instructor(course.instructor_id)
+    instructor_id = problem.event_instructor_id(event_id)
+    instructor = problem.instructor(instructor_id) if instructor_id is not None else None
+    docente_label = instructor.name if instructor is not None else "a contratar"
     room = problem.room(assignment.room_id)
     needed = problem.required_capacity(event_id)
     group_names = ", ".join(problem.group(gid).name for gid in course.group_ids)
 
     satisfies = [
-        f"Docente {instructor.name} sem outro evento sobreposto (H1)",
+        f"Docente {instructor.name} sem outro evento sobreposto (H1)"
+        if instructor is not None
+        else "Sem docente atribuído (a contratar) — não impõe restrição de docente",
         f"Turma(s) {group_names} sem sobreposição (H2)",
     ]
     if room.is_virtual:
@@ -210,7 +260,7 @@ def explain_assignment(
     else:
         satisfies.append(f"Sala {room.name} livre neste horário (H3)")
         satisfies.append(f"Capacidade {room.capacity} >= {needed} alunos (H4)")
-    if instructor.unavailability:
+    if instructor is not None and instructor.unavailability:
         satisfies.append("Fora dos slots de indisponibilidade do docente (H5)")
 
     trade_offs = [
@@ -225,7 +275,7 @@ def explain_assignment(
         event_id=event_id,
         placed=True,
         course_name=course.name,
-        detail=f"{course.name} em {assignment.slot}, sala {room.name} (docente {instructor.name}).",
+        detail=f"{course.name} em {assignment.slot}, sala {room.name} (docente {docente_label}).",
         satisfies=tuple(satisfies),
         trade_offs=tuple(trade_offs),
     )
@@ -268,20 +318,24 @@ def _has_alternative_slot(
     """Existe um slot viável para o evento FORA da janela ``avoid``?"""
     room_busy, instructor_busy, group_busy = occupancy
     course = problem.course_of_event(event_id)
-    instructor = problem.instructor(course.instructor_id)
+    instructor_id = problem.event_instructor_id(event_id)
+    instructor = problem.instructor(instructor_id) if instructor_id is not None else None
     needed = problem.required_capacity(event_id)
     has_virtual = any(r.is_virtual for r in problem.rooms)
 
+    duration = problem.event_duration(event_id)
     for day, start in build_start_grid(days, first_start, last_start, step_minutes):
-        end = add_minutes(start, course.session_minutes)
+        end = add_minutes(start, duration)
         if end is None or end > day_end:
             continue
         slot = TimeSlot(day=day, start=start, end=end)
         if slot.overlaps(avoid):
             continue
-        if any(slot.overlaps(b) for b in instructor.unavailability):
+        if instructor is not None and any(slot.overlaps(b) for b in instructor.unavailability):
             continue
-        if any(slot.overlaps(b) for b in instructor_busy[course.instructor_id]):
+        if instructor_id is not None and any(
+            slot.overlaps(b) for b in instructor_busy[instructor_id]
+        ):
             continue
         if any(slot.overlaps(b) for gid in course.group_ids for b in group_busy[gid]):
             continue
@@ -384,11 +438,13 @@ def diagnose(problem: Problem, timetable: Timetable) -> Diagnosis:
     unplaced = tuple(
         explain_unplaced(problem, timetable, e.id) for e in problem.events if e.id not in placed_ids
     )
+    hard = hard_breakdown(timetable, problem)
     return Diagnosis(
         total_events=len(problem.events),
         placed=len(placed_ids),
-        hard_violations=len(hard_violations(timetable, problem)),
+        hard_violations=sum(h.count for h in hard),
         soft_total=sum(v.penalty for v in soft_violations(timetable, problem)),
         soft_breakdown=tuple(soft_breakdown(timetable, problem)),
         unplaced_reasons=unplaced,
+        hard_breakdown=tuple(hard),
     )
