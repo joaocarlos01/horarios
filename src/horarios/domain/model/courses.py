@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from horarios.domain.model.time import TimeSlot
+
 
 class TeachingBlock(BaseModel):
     """Bloco de horas de uma disciplina, de um dado tipo (T/TP/P/PL).
@@ -53,10 +55,11 @@ class Course(BaseModel):
     weekly_minutes: int = Field(default=60, gt=0)
     """Carga semanal da disciplina, em minutos. Sem blocos, o motor parte-a em sessões de
     1h–2h30 (menor número); com blocos, a carga vem dos blocos."""
-    enrollment: int | None = Field(default=None, gt=0)
+    enrollment: int | None = Field(default=None, ge=0)
     """Nº de alunos inscritos na disciplina. Quando definido, determina a capacidade de sala
     exigida (``enrollment`` nas aulas comuns; ``enrollment / num_turnos`` nos turnos). ``None`` =
-    recai no cálculo legado (soma das dimensões das turmas)."""
+    recai no cálculo legado (soma das dimensões das turmas). ``0`` é permitido (cursos sem
+    inscritos no benchmark CB-CTT)."""
     online: bool = False
     """Se ``True``, as sessões decorrem em sala virtual (não competem por salas físicas)."""
     required_features: frozenset[str] = frozenset()
@@ -72,6 +75,9 @@ class Course(BaseModel):
     blocks: tuple[TeachingBlock, ...] = ()
     """Blocos por tipologia (T/TP/P/PL). Vazio = disciplina homogénea: a carga semanal é partida
     em sessões de uma aula teórica presencial por omissão."""
+    unavailability: frozenset[TimeSlot] = frozenset()
+    """Slots em que a disciplina não pode ser dada (indisponibilidade por curso; usado no
+    benchmark CB-CTT). Vazio por omissão — as instâncias ESGTS não o usam."""
 
 
 class Event(BaseModel):

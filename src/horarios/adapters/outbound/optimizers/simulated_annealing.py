@@ -17,6 +17,7 @@ from __future__ import annotations
 import math
 import random
 from collections import defaultdict
+from collections.abc import Callable
 from datetime import time
 
 from horarios.application.ports.outbound.timetable_optimizer import OptimizationResult
@@ -47,6 +48,8 @@ class SimulatedAnnealingOptimizer:
         last_start: time = time(22, 0),
         step_minutes: int = 30,
         day_end: time = time(23, 0),
+        enforce_capacity: bool = True,
+        soft_fn: Callable[[Timetable, Problem], float] | None = None,
     ) -> None:
         self._max_iterations = max_iterations
         self._initial_temp = initial_temp
@@ -57,6 +60,9 @@ class SimulatedAnnealingOptimizer:
         self._seed = seed
         self._starts = build_start_grid(days, first_start, last_start, step_minutes)
         self._day_end = day_end
+        # Benchmark CB-CTT: capacidade soft + função de custo injetada (em vez de soft_penalty).
+        self._enforce_capacity = enforce_capacity
+        self._soft_fn = soft_fn
 
     def optimize(self, problem: Problem, timetable: Timetable) -> OptimizationResult:
         rng = random.Random(self._seed)
@@ -71,12 +77,14 @@ class SimulatedAnnealingOptimizer:
         for assignment in placed.values():
             self._occupy(assignment, problem, room_busy, instructor_busy, group_busy, add=True)
 
+        soft_of = self._soft_fn or soft_penalty
+
         def objective() -> float:
-            soft = soft_penalty(Timetable(assignments=tuple(placed.values())), problem)
+            soft = soft_of(Timetable(assignments=tuple(placed.values())), problem)
             return soft + self._unplaced_penalty * (n_events - len(placed))
 
         current = objective()
-        initial_soft = soft_penalty(Timetable(assignments=tuple(placed.values())), problem)
+        initial_soft = soft_of(Timetable(assignments=tuple(placed.values())), problem)
         initial_unplaced = n_events - len(placed)
 
         best_placed = dict(placed)
@@ -127,7 +135,7 @@ class SimulatedAnnealingOptimizer:
         unplaced = tuple(sorted(e.id for e in events if e.id not in best_placed))
         return OptimizationResult(
             timetable=best_timetable,
-            soft_penalty=soft_penalty(best_timetable, problem),
+            soft_penalty=soft_of(best_timetable, problem),
             unplaced=unplaced,
             iterations=self._max_iterations,
             initial_soft_penalty=initial_soft,
@@ -178,6 +186,8 @@ class SimulatedAnnealingOptimizer:
                 continue
             if any(_overlaps_any(slot, group_busy[gid]) for gid in group_ids):
                 continue
+            if any(slot.overlaps(b) for b in course.unavailability):
+                continue  # indisponibilidade por curso (CB-CTT)
 
             online = block_online or problem.programme_online(course.programme, day)
             if online and virtual_room is not None:
@@ -187,7 +197,7 @@ class SimulatedAnnealingOptimizer:
                 room
                 for room in problem.rooms
                 if not room.is_virtual
-                and room.capacity >= needed
+                and (room.capacity >= needed or not self._enforce_capacity)
                 and not _overlaps_any(slot, room_busy[room.id])
                 and not any(slot.overlaps(b) for b in room.unavailability)  # H8
             ]

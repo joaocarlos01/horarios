@@ -410,7 +410,7 @@ class SchedulingSession:
     def move_event(self, event_id: str, day: int, start: str, room_id: str) -> EditResult:
         """Recoloca um evento num novo dia/hora/sala; devolve os conflitos resultantes."""
         self._require_known_event(event_id)
-        self._require_known_room(room_id)
+        room_id = self._resolve_room(room_id)
         slot = self._slot_for(event_id, day, start)
         self._timetable = self.timetable.with_assignment(
             Assignment(event_id=event_id, slot=slot, room_id=room_id)
@@ -458,11 +458,17 @@ class SchedulingSession:
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=f"Evento {event_id} não existe.") from exc
 
-    def _require_known_room(self, room_id: str) -> None:
-        try:
-            self.problem.room(room_id)
-        except KeyError as exc:
-            raise HTTPException(status_code=404, detail=f"Sala {room_id} não existe.") from exc
+    def _resolve_room(self, room_id: str) -> str:
+        """Resolve uma sala indicada por código OU nome (sem distinguir maiúsculas) no seu código.
+
+        O ``describe_timetable`` mostra o *nome* da sala (ex.: ``Teams``), mas o código pode diferir
+        (ex.: ``TEAMS``); aceitar ambos evita que o assistente ou o utilizador falhem por esse detalhe.
+        """
+        key = room_id.strip().casefold()
+        for room in self.problem.rooms:
+            if room.id.casefold() == key or room.name.casefold() == key:
+                return room.id
+        raise HTTPException(status_code=404, detail=f"Sala {room_id} não existe.")
 
     def _edit_result(self, involved: set[str]) -> EditResult:
         tt, p = self.timetable, self.problem

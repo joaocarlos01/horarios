@@ -39,7 +39,11 @@ class TestParseTime:
 
 def test_duration_minutes() -> None:
     assert duration_minutes(time(9, 0), time(10, 30)) == 90
-    assert duration_minutes(time(10, 0), time(9, 0)) == -60
+    # Fim à meia-noite (Excel guarda como 00:00): 22:00->00:00 = 120 min, não -1320.
+    assert duration_minutes(time(22, 0), time(0, 0)) == 120
+    assert duration_minutes(time(23, 0), time(0, 30)) == 90
+    # Linha realmente invertida (não é meia-noite): fica grande e é filtrada por _MAX_DURATION.
+    assert duration_minutes(time(14, 0), time(10, 0)) == 1200
 
 
 def test_clean_text_collapses_whitespace() -> None:

@@ -84,8 +84,18 @@ def parse_time(value: object) -> time | None:
 
 
 def duration_minutes(start: time, end: time) -> int:
-    """Duração em minutos entre dois ``time`` (pode ser negativa se dados inválidos)."""
-    return (end.hour * 60 + end.minute) - (start.hour * 60 + start.minute)
+    """Duração em minutos entre dois ``time``, tratando a passagem da meia-noite.
+
+    O Excel guarda a meia-noite como ``datetime`` às 00:00, pelo que um fim à meia-noite chega
+    aqui como ``time(0, 0)``. Se o fim for anterior ao início (atravessa a meia-noite) soma-se
+    24h, de modo que, por exemplo, 22:00->00:00 = 120 min em vez de -1320. Durações realmente
+    implausíveis (ex.: 14:00->10:00 -> 1200 min) continuam a ser filtradas a jusante por
+    ``_MAX_DURATION``.
+    """
+    minutes = (end.hour * 60 + end.minute) - (start.hour * 60 + start.minute)
+    if minutes < 0:
+        minutes += 24 * 60
+    return minutes
 
 
 def normalize_room_key(name: str) -> str:

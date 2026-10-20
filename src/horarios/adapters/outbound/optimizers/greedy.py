@@ -36,9 +36,12 @@ class GreedyConstructiveGenerator:
         last_start: time = time(22, 0),
         step_minutes: int = 30,
         day_end: time = time(23, 0),
+        enforce_capacity: bool = True,
     ) -> None:
         self._starts = build_start_grid(days, first_start, last_start, step_minutes)
         self._day_end = day_end
+        # enforce_capacity=False (benchmark CB-CTT): capacidade é soft, aceita a maior sala livre.
+        self._enforce_capacity = enforce_capacity
 
     def generate(self, problem: Problem) -> GenerationResult:
         virtual_room = next((r for r in problem.rooms if r.is_virtual), None)
@@ -120,6 +123,8 @@ class GreedyConstructiveGenerator:
                 continue  # H5
             if any(_overlaps_any(slot, group_busy[gid]) for gid in group_ids):
                 continue  # H2
+            if any(slot.overlaps(blocked) for blocked in course.unavailability):
+                continue  # indisponibilidade por curso (CB-CTT)
 
             # Sessões online (por bloco ou por dia-online do programa) usam a sala virtual.
             online = block_online or problem.programme_online(course.programme, day)
@@ -139,12 +144,15 @@ class GreedyConstructiveGenerator:
         required_features: frozenset[str],
         room_busy: dict[str, list[TimeSlot]],
     ) -> Room | None:
-        """Melhor sala (best-fit) livre no slot que satisfaz capacidade e features (H3, H4)."""
-        best: Room | None = None
+        """Melhor sala (best-fit) livre no slot que satisfaz features (H3) e capacidade (H4).
+
+        Com ``enforce_capacity=False`` (benchmark CB-CTT) a capacidade não bloqueia: se nenhuma
+        sala comporta os alunos, devolve a maior sala livre (minimiza a penalização de capacidade).
+        """
+        fitting: Room | None = None  # menor sala com capacidade suficiente (best-fit)
+        fallback: Room | None = None  # maior sala livre (se nenhuma comporta)
         for room in problem.rooms:
             if room.is_virtual:
-                continue
-            if room.capacity < needed:
                 continue
             if not required_features <= room.features:
                 continue
@@ -152,6 +160,10 @@ class GreedyConstructiveGenerator:
                 continue
             if any(slot.overlaps(blocked) for blocked in room.unavailability):
                 continue  # H8 — sala indisponível (cenário)
-            if best is None or room.capacity < best.capacity:
-                best = room
-        return best
+            if room.capacity >= needed and (fitting is None or room.capacity < fitting.capacity):
+                fitting = room
+            if fallback is None or room.capacity > fallback.capacity:
+                fallback = room
+        if fitting is not None:
+            return fitting
+        return fallback if not self._enforce_capacity else None

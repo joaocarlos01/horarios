@@ -14,12 +14,17 @@ Greedy + Simulated Annealing:
 - **Engine B — LLM→OR-Tools** (`optimizers/llm_codegen_generator.py` + `optimizers/code_sandbox.py`):
   o LLM **escreve** um solver CP-SAT (OR-Tools) que corre isolado num contentor Docker
   (`docker/solver/Dockerfile`).
-- **Comparação** (`use_cases/engine_comparison.py`): viabilidade, colocação, penalização soft e
-  tempo, para comparar os motores.
+- **Comparação de motores:** a harness que compara os motores (viabilidade *completa* vs *válida*,
+  taxa de colocação, penalização soft por componente, violações por restrição, multi-seed) foi
+  **corrigida na sequência da revisão de 19/10/2026** e passou a integrar a **aplicação da tese**,
+  em `src/horarios/application/use_cases/engine_comparison.py`, com
+  `src/horarios/adapters/outbound/optimizers/hybrid.py` e `generator_factory.py`. As cópias que
+  existiam aqui (`use_cases/engine_comparison.py`, `optimizers/hybrid.py`,
+  `optimizers/generator_factory.py`) foram **removidas para não duplicar**; os testes antigos em
+  `tests/` ficam como registo (não são recolhidos pela suite, `testpaths = ["tests"]`).
 
-Suporte: `optimizers/llm_instance_codec.py` (serialização Problem↔JSON), `llm/ollama_client.py`
-(cliente Ollama), `optimizers/hybrid.py` e `optimizers/generator_factory.py` (fábrica de motores).
-Testes em `tests/`.
+Suporte do estudo LLM: `optimizers/llm_instance_codec.py` (serialização Problem↔JSON) e
+`llm/ollama_client.py` (cliente Ollama).
 
 ## Principais conclusões
 
