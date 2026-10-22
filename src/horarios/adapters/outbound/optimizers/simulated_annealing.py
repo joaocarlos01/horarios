@@ -64,7 +64,17 @@ class SimulatedAnnealingOptimizer:
         self._enforce_capacity = enforce_capacity
         self._soft_fn = soft_fn
 
-    def optimize(self, problem: Problem, timetable: Timetable) -> OptimizationResult:
+    def optimize(
+        self,
+        problem: Problem,
+        timetable: Timetable,
+        *,
+        trace: list[tuple[int, float, float, float, int, int]] | None = None,
+        trace_every: int = 100,
+    ) -> OptimizationResult:
+        # ``trace`` (opcional) regista (iteração, temperatura, objetivo atual, melhor objetivo,
+        # eventos colocados agora, eventos colocados no melhor) a cada ``trace_every`` iterações,
+        # para a análise de convergência. Sem custo quando ``trace is None``.
         rng = random.Random(self._seed)
         virtual_room = next((r for r in problem.rooms if r.is_virtual), None)
         events = problem.events
@@ -91,7 +101,12 @@ class SimulatedAnnealingOptimizer:
         best_obj = current
         temp = self._initial_temp
 
-        for _ in range(self._max_iterations):
+        if trace is not None:
+            trace.append((0, temp, current, best_obj, len(placed), len(best_placed)))
+
+        for it in range(self._max_iterations):
+            if trace is not None and it > 0 and it % trace_every == 0:
+                trace.append((it, temp, current, best_obj, len(placed), len(best_placed)))
             event = events[rng.randrange(n_events)]
             previous = placed.pop(event.id, None)
             if previous is not None:
@@ -130,6 +145,11 @@ class SimulatedAnnealingOptimizer:
                     )
 
             temp = max(self._min_temp, temp * self._cooling)
+
+        if trace is not None:
+            trace.append(
+                (self._max_iterations, temp, current, best_obj, len(placed), len(best_placed))
+            )
 
         best_timetable = Timetable(assignments=tuple(best_placed.values()))
         unplaced = tuple(sorted(e.id for e in events if e.id not in best_placed))

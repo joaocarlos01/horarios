@@ -1,0 +1,7 @@
+engine,iters,seconds
+greedy,0,0.2
+hybrid,1000,8.7
+hybrid,5000,43.3
+hybrid,10000,87.1
+hybrid,20000,174.5
+hybrid,50000,420.4

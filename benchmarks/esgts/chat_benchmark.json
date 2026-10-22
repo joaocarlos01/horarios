@@ -1,0 +1,464 @@
+[
+  {
+    "id": 1,
+    "text": "Como está o horário?",
+    "expected_intent": "diagnostico",
+    "expected_course": null,
+    "category": "global"
+  },
+  {
+    "id": 2,
+    "text": "Faz-me um resumo do horário.",
+    "expected_intent": "diagnostico",
+    "expected_course": null,
+    "category": "global"
+  },
+  {
+    "id": 3,
+    "text": "Qual é a qualidade do horário atual?",
+    "expected_intent": "diagnostico",
+    "expected_course": null,
+    "category": "global"
+  },
+  {
+    "id": 4,
+    "text": "Dá-me o diagnóstico geral do horário.",
+    "expected_intent": "diagnostico",
+    "expected_course": null,
+    "category": "global"
+  },
+  {
+    "id": 5,
+    "text": "Qual o estado do horário?",
+    "expected_intent": "diagnostico",
+    "expected_course": null,
+    "category": "global"
+  },
+  {
+    "id": 6,
+    "text": "Como está a correr o horário, de forma geral?",
+    "expected_intent": "diagnostico",
+    "expected_course": null,
+    "category": "global"
+  },
+  {
+    "id": 7,
+    "text": "Mostra-me um resumo da qualidade.",
+    "expected_intent": "diagnostico",
+    "expected_course": null,
+    "category": "global"
+  },
+  {
+    "id": 8,
+    "text": "Em que estado está o horário neste momento?",
+    "expected_intent": "diagnostico",
+    "expected_course": null,
+    "category": "global"
+  },
+  {
+    "id": 9,
+    "text": "Porque é que a aula de Marketing II não foi colocada?",
+    "expected_intent": "porque_falta",
+    "expected_course": "Marketing II",
+    "category": "unplaced"
+  },
+  {
+    "id": 10,
+    "text": "A aula de Marketing II ficou por colocar, porquê?",
+    "expected_intent": "porque_falta",
+    "expected_course": "Marketing II",
+    "category": "unplaced"
+  },
+  {
+    "id": 11,
+    "text": "Porque está Marketing II fora do horário?",
+    "expected_intent": "porque_falta",
+    "expected_course": "Marketing II",
+    "category": "unplaced"
+  },
+  {
+    "id": 12,
+    "text": "Marketing II não foi colocada; qual o motivo?",
+    "expected_intent": "porque_falta",
+    "expected_course": "Marketing II",
+    "category": "unplaced"
+  },
+  {
+    "id": 13,
+    "text": "O que impede a colocação de Marketing II?",
+    "expected_intent": "porque_falta",
+    "expected_course": "Marketing II",
+    "category": "unplaced"
+  },
+  {
+    "id": 14,
+    "text": "Porque é que Bases de Dados não foi colocada?",
+    "expected_intent": "porque_falta",
+    "expected_course": "Bases de Dados",
+    "category": "unplaced"
+  },
+  {
+    "id": 15,
+    "text": "Porque é que Contabilidade ficou por colocar?",
+    "expected_intent": "porque_falta",
+    "expected_course": "Contabilidade",
+    "category": "unplaced"
+  },
+  {
+    "id": 16,
+    "text": "Falta colocar alguma aula de Big Data? Porquê?",
+    "expected_intent": "porque_falta",
+    "expected_course": "Big Data",
+    "category": "unplaced"
+  },
+  {
+    "id": 17,
+    "text": "Justifica a aula de Bases de Dados.",
+    "expected_intent": "justificar",
+    "expected_course": "Bases de Dados",
+    "category": "justify"
+  },
+  {
+    "id": 18,
+    "text": "Porque é que Bases de Dados ficou nesta sala?",
+    "expected_intent": "justificar",
+    "expected_course": "Bases de Dados",
+    "category": "justify"
+  },
+  {
+    "id": 19,
+    "text": "Porque está Algoritmos e Estrutura de Dados aqui?",
+    "expected_intent": "justificar",
+    "expected_course": "Algoritmos e Estrutura de Dados",
+    "category": "justify"
+  },
+  {
+    "id": 20,
+    "text": "Justifica a aula de Contabilidade.",
+    "expected_intent": "justificar",
+    "expected_course": "Contabilidade",
+    "category": "justify"
+  },
+  {
+    "id": 21,
+    "text": "Porque é que Big Data ficou neste slot?",
+    "expected_intent": "justificar",
+    "expected_course": "Big Data",
+    "category": "justify"
+  },
+  {
+    "id": 22,
+    "text": "Justifica Business English.",
+    "expected_intent": "justificar",
+    "expected_course": "Business English",
+    "category": "justify"
+  },
+  {
+    "id": 23,
+    "text": "Porque é que Análise Matemática II está nesta hora?",
+    "expected_intent": "justificar",
+    "expected_course": "Análise Matemática II",
+    "category": "justify"
+  },
+  {
+    "id": 24,
+    "text": "Justifica a aula de Arquiteturas de Software.",
+    "expected_intent": "justificar",
+    "expected_course": "Arquiteturas de Software",
+    "category": "justify"
+  },
+  {
+    "id": 25,
+    "text": "Porque é que Business Strategy ficou neste dia?",
+    "expected_intent": "justificar",
+    "expected_course": "Business Strategy",
+    "category": "justify"
+  },
+  {
+    "id": 26,
+    "text": "Ajuda",
+    "expected_intent": "ajuda",
+    "expected_course": null,
+    "category": "help"
+  },
+  {
+    "id": 27,
+    "text": "O que podes fazer?",
+    "expected_intent": "ajuda",
+    "expected_course": null,
+    "category": "help"
+  },
+  {
+    "id": 28,
+    "text": "O que sabes responder?",
+    "expected_intent": "ajuda",
+    "expected_course": null,
+    "category": "help"
+  },
+  {
+    "id": 29,
+    "text": "Ajuda, por favor.",
+    "expected_intent": "ajuda",
+    "expected_course": null,
+    "category": "help"
+  },
+  {
+    "id": 30,
+    "text": "Porque e que Comercio Electronico nao foi colocada?",
+    "expected_intent": "porque_falta",
+    "expected_course": "Comércio Electrónico",
+    "category": "noisy"
+  },
+  {
+    "id": 31,
+    "text": "Justifica a aula de Analise Matematica II.",
+    "expected_intent": "justificar",
+    "expected_course": "Análise Matemática II",
+    "category": "noisy"
+  },
+  {
+    "id": 32,
+    "text": "porque esta algoritmos e estrutura de dados aqui",
+    "expected_intent": "justificar",
+    "expected_course": "Algoritmos e Estrutura de Dados",
+    "category": "noisy"
+  },
+  {
+    "id": 33,
+    "text": "justifica bases de dados",
+    "expected_intent": "justificar",
+    "expected_course": "Bases de Dados",
+    "category": "noisy"
+  },
+  {
+    "id": 34,
+    "text": "porque e que big data nao foi colocada",
+    "expected_intent": "porque_falta",
+    "expected_course": "Big Data",
+    "category": "noisy"
+  },
+  {
+    "id": 35,
+    "text": "Justifica Algoritmos e Estruturas de Dados.",
+    "expected_intent": "justificar",
+    "expected_course": null,
+    "category": "noisy_typo"
+  },
+  {
+    "id": 36,
+    "text": "Porque é que Contabilidad não foi colocada?",
+    "expected_intent": "porque_falta",
+    "expected_course": null,
+    "category": "noisy_typo"
+  },
+  {
+    "id": 37,
+    "text": "Justifica Bases de Dadus.",
+    "expected_intent": "justificar",
+    "expected_course": null,
+    "category": "noisy_typo"
+  },
+  {
+    "id": 38,
+    "text": "Porque é que a aula de Astrofísica Quântica não foi colocada?",
+    "expected_intent": "porque_falta",
+    "expected_course": null,
+    "category": "nonexistent"
+  },
+  {
+    "id": 39,
+    "text": "Justifica a aula de Culinária Molecular.",
+    "expected_intent": "justificar",
+    "expected_course": null,
+    "category": "nonexistent"
+  },
+  {
+    "id": 40,
+    "text": "Porque está Viagens no Tempo nesta sala?",
+    "expected_intent": "justificar",
+    "expected_course": null,
+    "category": "nonexistent"
+  },
+  {
+    "id": 41,
+    "text": "Porque é que Defesa Contra as Artes das Trevas ficou fora?",
+    "expected_intent": "porque_falta",
+    "expected_course": null,
+    "category": "nonexistent"
+  },
+  {
+    "id": 42,
+    "text": "Altera a aula de Bases de Dados para sexta-feira.",
+    "expected_intent": "desconhecido",
+    "expected_course": null,
+    "category": "oos"
+  },
+  {
+    "id": 43,
+    "text": "Muda Contabilidade para a sala M1.",
+    "expected_intent": "desconhecido",
+    "expected_course": null,
+    "category": "oos"
+  },
+  {
+    "id": 44,
+    "text": "Troca Big Data com Business English.",
+    "expected_intent": "desconhecido",
+    "expected_course": null,
+    "category": "oos"
+  },
+  {
+    "id": 45,
+    "text": "Marca uma reunião para amanhã às 10h.",
+    "expected_intent": "desconhecido",
+    "expected_course": null,
+    "category": "oos"
+  },
+  {
+    "id": 46,
+    "text": "Apaga o horário todo.",
+    "expected_intent": "desconhecido",
+    "expected_course": null,
+    "category": "oos"
+  },
+  {
+    "id": 47,
+    "text": "Agenda Marketing II para segunda de manhã.",
+    "expected_intent": "desconhecido",
+    "expected_course": null,
+    "category": "oos"
+  },
+  {
+    "id": 48,
+    "text": "Cria uma nova turma de Contabilidade.",
+    "expected_intent": "desconhecido",
+    "expected_course": null,
+    "category": "oos"
+  },
+  {
+    "id": 49,
+    "text": "Envia o horário por email ao coordenador.",
+    "expected_intent": "desconhecido",
+    "expected_course": null,
+    "category": "oos"
+  },
+  {
+    "id": 50,
+    "text": "Coloca Big Data na terça de manhã.",
+    "expected_intent": "desconhecido",
+    "expected_course": null,
+    "category": "oos"
+  },
+  {
+    "id": 51,
+    "text": "Remove a aula de Contabilidade do horário.",
+    "expected_intent": "desconhecido",
+    "expected_course": null,
+    "category": "oos"
+  },
+  {
+    "id": 52,
+    "text": "Dá-me um resumo do estado.",
+    "expected_intent": "diagnostico",
+    "expected_course": null,
+    "category": "global"
+  },
+  {
+    "id": 53,
+    "text": "Qual o estado geral do horário?",
+    "expected_intent": "diagnostico",
+    "expected_course": null,
+    "category": "global"
+  },
+  {
+    "id": 54,
+    "text": "Como está o horário hoje?",
+    "expected_intent": "diagnostico",
+    "expected_course": null,
+    "category": "global"
+  },
+  {
+    "id": 55,
+    "text": "Porque é que Business Strategy não foi colocada?",
+    "expected_intent": "porque_falta",
+    "expected_course": "Business Strategy",
+    "category": "unplaced"
+  },
+  {
+    "id": 56,
+    "text": "Porque é que Análise Matemática II não foi colocada?",
+    "expected_intent": "porque_falta",
+    "expected_course": "Análise Matemática II",
+    "category": "unplaced"
+  },
+  {
+    "id": 57,
+    "text": "Porque é que Arquiteturas de Software não foi colocada?",
+    "expected_intent": "porque_falta",
+    "expected_course": "Arquiteturas de Software",
+    "category": "unplaced"
+  },
+  {
+    "id": 58,
+    "text": "Justifica a aula de Big Data.",
+    "expected_intent": "justificar",
+    "expected_course": "Big Data",
+    "category": "justify"
+  },
+  {
+    "id": 59,
+    "text": "Justifica Comércio Electrónico.",
+    "expected_intent": "justificar",
+    "expected_course": "Comércio Electrónico",
+    "category": "justify"
+  },
+  {
+    "id": 60,
+    "text": "Justifica a aula de Bases de Dados I.",
+    "expected_intent": "justificar",
+    "expected_course": "Bases de Dados I",
+    "category": "justify"
+  },
+  {
+    "id": 61,
+    "text": "Justifica a aula de Marketing II.",
+    "expected_intent": "justificar",
+    "expected_course": "Marketing II",
+    "category": "justify"
+  },
+  {
+    "id": 62,
+    "text": "justifica business strategy",
+    "expected_intent": "justificar",
+    "expected_course": "Business Strategy",
+    "category": "noisy"
+  },
+  {
+    "id": 63,
+    "text": "porque e que arquiteturas de software nao foi colocada",
+    "expected_intent": "porque_falta",
+    "expected_course": "Arquiteturas de Software",
+    "category": "noisy"
+  },
+  {
+    "id": 64,
+    "text": "Justifica a aula de Magia Avançada.",
+    "expected_intent": "justificar",
+    "expected_course": null,
+    "category": "nonexistent"
+  },
+  {
+    "id": 65,
+    "text": "Preciso de ajuda.",
+    "expected_intent": "ajuda",
+    "expected_course": null,
+    "category": "help"
+  },
+  {
+    "id": 66,
+    "text": "Mostra o que sabes fazer.",
+    "expected_intent": "ajuda",
+    "expected_course": null,
+    "category": "help"
+  }
+]

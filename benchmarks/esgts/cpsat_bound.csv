@@ -1,0 +1,10 @@
+metric,value
+max_placeable,408
+total_events,408
+status,OPTIMAL
+bound,408
+gap_to_bound_pct,0
+residual_event_placeable,yes
+solver,cp-sat
+wall_time_s,236.8
+seed_free,maximization

@@ -38,6 +38,12 @@ dev = [
     "mypy>=1.10,<2.0",      # type checker estático
     "httpx>=0.27,<1.0",     # cliente HTTP para testar a API (FastAPI TestClient)
 ]
+# Scripts de experiências da tese (pasta experiments/); instalar com: pip install -e ".[experiments]"
+experiments = [
+    "scipy>=1.13,<2.0",        # testes estatísticos (Friedman, Wilcoxon) — motor
+    "ortools>=9.10,<10.0",     # modelo CP-SAT (limite exato de colocação)
+    "matplotlib>=3.8,<4.0",    # figuras (convergência, heatmap de ocupação)
+]
 
 [project.scripts]
 # Entry point da CLI; após instalação, executar: horarios <comando>

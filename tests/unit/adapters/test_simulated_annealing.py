@@ -55,6 +55,29 @@ def test_sa_keeps_timetable_feasible() -> None:
     assert hard_violations(result.timetable, problem) == []
 
 
+def test_sa_trace_records_progress() -> None:
+    problem = _problem()
+    initial = GreedyConstructiveGenerator().generate(problem)
+    trace: list[tuple[int, float, float, float, int, int]] = []
+    SimulatedAnnealingOptimizer(max_iterations=500, seed=1).optimize(
+        problem, initial.timetable, trace=trace, trace_every=100
+    )
+    assert len(trace) >= 2  # ponto inicial + final (+ intermédios)
+    assert trace[0][0] == 0 and trace[-1][0] == 500  # começa em 0, acaba no nº de iterações
+    assert [row[0] for row in trace] == sorted(row[0] for row in trace)  # iterações não-decrescentes
+
+
+def test_sa_trace_is_opt_in() -> None:
+    # Sem trace, o comportamento é idêntico (trace não altera o resultado).
+    problem = _problem()
+    initial = GreedyConstructiveGenerator().generate(problem)
+    base = SimulatedAnnealingOptimizer(max_iterations=300, seed=3).optimize(problem, initial.timetable)
+    traced = SimulatedAnnealingOptimizer(max_iterations=300, seed=3).optimize(
+        problem, initial.timetable, trace=[]
+    )
+    assert base.timetable == traced.timetable
+
+
 def test_sa_is_deterministic() -> None:
     problem = _problem()
     initial = GreedyConstructiveGenerator().generate(problem)

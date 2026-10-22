@@ -1,0 +1,2 @@
+model,cases,faithful,median_latency_ms
+gemma4:latest,10,9,5682

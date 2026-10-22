@@ -1,0 +1,15 @@
+check,value
+unplaced_event,GE-MI3#2 (Marketing II)
+feasible_slots,100
+free_candidates,0
+blocker_group_H2,100
+blocker_noroom,59
+blocker_instr_busy_H1,22
+blocker_instr_unavail_H5,9
+dominant_enumeration,group_clash_H2
+xai_reason,turma_ocupada
+agreement,yes
+lat_diagnose_ms_median,149.1
+lat_explain_unplaced_ms_median,5.4
+lat_explain_assignment_ms_median,12.5
+counterfactual_remove_one_cohort_session,valid_0hard

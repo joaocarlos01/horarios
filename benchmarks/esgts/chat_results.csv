@@ -1,0 +1,67 @@
+category,expected_intent,pred_intent,intent_ok,expected_course,pred_course,entity_ok,latency_ms
+global,diagnostico,diagnostico,True,,,True,147.71189999999024
+global,diagnostico,diagnostico,True,,,True,142.43779999992512
+global,diagnostico,diagnostico,True,,,True,143.02759999998216
+global,diagnostico,diagnostico,True,,,True,143.78560000000107
+global,diagnostico,diagnostico,True,,,True,144.06020000001263
+global,diagnostico,diagnostico,True,,,True,143.24360000000524
+global,diagnostico,diagnostico,True,,,True,144.32380000005196
+global,diagnostico,diagnostico,True,,,True,143.3091000000104
+unplaced,porque_falta,porque_falta,True,Marketing II,Marketing II,True,0.2644999999574793
+unplaced,porque_falta,justificar,False,Marketing II,Marketing II,True,12.282000000027438
+unplaced,porque_falta,porque_falta,True,Marketing II,Marketing II,True,0.24309999992055964
+unplaced,porque_falta,porque_falta,True,Marketing II,Marketing II,True,0.21470000001500011
+unplaced,porque_falta,desconhecido,False,Marketing II,Marketing II,True,0.09920000002239249
+unplaced,porque_falta,porque_falta,True,Bases de Dados,Bases de Dados,True,0.21049999998012936
+unplaced,porque_falta,justificar,False,Contabilidade,Contabilidade,True,11.948700000061763
+unplaced,porque_falta,porque_falta,True,Big Data,Big Data,True,0.240400000052432
+justify,justificar,justificar,True,Bases de Dados,Bases de Dados,True,12.032400000066446
+justify,justificar,justificar,True,Bases de Dados,Bases de Dados,True,12.01000000003205
+justify,justificar,justificar,True,Algoritmos e Estrutura de Dados,Algoritmos e Estrutura de Dados,True,12.169900000003508
+justify,justificar,justificar,True,Contabilidade,Contabilidade,True,11.960299999941526
+justify,justificar,justificar,True,Big Data,Big Data,True,12.083299999972041
+justify,justificar,justificar,True,Business English,Business English,True,12.14709999999286
+justify,justificar,justificar,True,Análise Matemática II,Análise Matemática II,True,11.90899999994599
+justify,justificar,justificar,True,Arquiteturas de Software,Arquiteturas de Software,True,12.006299999939074
+justify,justificar,justificar,True,Business Strategy,Business Strategy,True,12.126200000011522
+help,ajuda,ajuda,True,,,True,0.10069999996176193
+help,ajuda,ajuda,True,,,True,0.08779999996022525
+help,ajuda,ajuda,True,,,True,0.08930000001328153
+help,ajuda,ajuda,True,,,True,0.08059999993292877
+noisy,porque_falta,porque_falta,True,Comércio Electrónico,Comércio Electrónico,True,0.22280000007413037
+noisy,justificar,justificar,True,Análise Matemática II,Análise Matemática II,True,11.873799999989387
+noisy,justificar,justificar,True,Algoritmos e Estrutura de Dados,Algoritmos e Estrutura de Dados,True,12.042199999996228
+noisy,justificar,justificar,True,Bases de Dados,Bases de Dados,True,12.043199999993703
+noisy,porque_falta,porque_falta,True,Big Data,Big Data,True,0.23929999997562845
+noisy_typo,justificar,justificar,True,,,True,0.18450000004577305
+noisy_typo,porque_falta,porque_falta,True,,,True,0.1824000000851811
+noisy_typo,justificar,justificar,True,,,True,0.16770000001997687
+nonexistent,porque_falta,porque_falta,True,,,True,0.18560000000888977
+nonexistent,justificar,justificar,True,,,True,0.17600000001039007
+nonexistent,justificar,justificar,True,,,True,0.1774999999497595
+nonexistent,porque_falta,justificar,False,,,True,0.1883999999563457
+oos,desconhecido,desconhecido,True,,Bases de Dados,False,0.09490000002188026
+oos,desconhecido,desconhecido,True,,Contabilidade,False,0.09099999999762076
+oos,desconhecido,desconhecido,True,,Business English,False,0.09010000007947383
+oos,desconhecido,desconhecido,True,,,True,0.09140000008756033
+oos,desconhecido,desconhecido,True,,,True,0.08609999997588602
+oos,desconhecido,desconhecido,True,,Marketing II,False,0.09409999995568796
+oos,desconhecido,desconhecido,True,,Contabilidade,False,0.09029999989706994
+oos,desconhecido,desconhecido,True,,,True,0.09209999996073748
+oos,desconhecido,desconhecido,True,,Big Data,False,0.08989999992081721
+oos,desconhecido,desconhecido,True,,Contabilidade,False,0.09390000002440502
+global,diagnostico,diagnostico,True,,,True,144.12880000008954
+global,diagnostico,diagnostico,True,,,True,143.73750000004293
+global,diagnostico,diagnostico,True,,,True,143.52610000003097
+unplaced,porque_falta,porque_falta,True,Business Strategy,Business Strategy,True,0.2598999999463558
+unplaced,porque_falta,porque_falta,True,Análise Matemática II,Análise Matemática II,True,0.22220000005290785
+unplaced,porque_falta,porque_falta,True,Arquiteturas de Software,Arquiteturas de Software,True,0.21359999993819656
+justify,justificar,justificar,True,Big Data,Big Data,True,12.147899999945366
+justify,justificar,justificar,True,Comércio Electrónico,Comércio Electrónico,True,12.356299999964904
+justify,justificar,justificar,True,Bases de Dados I,Bases de Dados I,True,12.037299999974493
+justify,justificar,justificar,True,Marketing II,Marketing II,True,12.218999999959124
+noisy,justificar,justificar,True,Business Strategy,Business Strategy,True,12.371899999948255
+noisy,porque_falta,porque_falta,True,Arquiteturas de Software,Arquiteturas de Software,True,0.24660000008225325
+nonexistent,justificar,justificar,True,,,True,0.18479999994269747
+help,ajuda,ajuda,True,,,True,0.08830000001580629
+help,ajuda,ajuda,True,,,True,0.08569999999963329
