@@ -132,13 +132,12 @@ def _occupancy(
     for assignment in timetable.assignments:
         if assignment.event_id in exclude:
             continue
-        course = problem.course_of_event(assignment.event_id)
         if not problem.room(assignment.room_id).is_virtual:
             room_busy[assignment.room_id].append(assignment.slot)
         instructor_id = problem.event_instructor_id(assignment.event_id)
         if instructor_id is not None:
             instructor_busy[instructor_id].append(assignment.slot)
-        for gid in course.group_ids:
+        for gid in problem.event_group_ids(assignment.event_id):
             group_busy[gid].append(assignment.slot)
     return room_busy, instructor_busy, group_busy
 
@@ -161,6 +160,9 @@ def explain_unplaced(
     instructor_id = problem.event_instructor_id(event_id)
     instructor = problem.instructor(instructor_id) if instructor_id is not None else None
     needed = problem.required_capacity(event_id)
+    features = problem.event_required_features(event_id)
+    shift_window = problem.shift_window(course.shift) if course.shift else None
+    group_ids = problem.event_group_ids(event_id)
     has_virtual = any(r.is_virtual for r in problem.rooms)
 
     duration = problem.event_duration(event_id)
@@ -170,6 +172,12 @@ def explain_unplaced(
         if end is None or end > day_end:
             continue
         slot = TimeSlot(day=day, start=start, end=end)
+        # Slots intrinsecamente inviáveis não são candidatos: fora da janela do regime (H6) ou
+        # num sábado não permitido (H9). Contá-los sobrestimaria a colocabilidade do evento.
+        if day == Day.SATURDAY and not course.saturday:
+            continue
+        if shift_window is not None and not shift_window.contains(slot):
+            continue
         if instructor is not None and any(slot.overlaps(b) for b in instructor.unavailability):
             counts["docente_indisponivel"] += 1
             continue
@@ -178,16 +186,20 @@ def explain_unplaced(
         ):
             counts["docente_ocupado"] += 1
             continue
-        if any(slot.overlaps(b) for gid in course.group_ids for b in group_busy[gid]):
+        if any(slot.overlaps(b) for gid in group_ids for b in group_busy[gid]):
             counts["turma_ocupada"] += 1
             continue
-        if course.online and has_virtual:
+        # Dia online do programa (H7): o evento usa a sala virtual e fica colocável.
+        online = problem.event_online(event_id) or problem.programme_online(course.programme, day)
+        if online and has_virtual:
             counts["colocavel"] += 1
             continue
         has_room = any(
             not r.is_virtual
+            and features <= r.features
             and r.capacity >= needed
             and not any(slot.overlaps(b) for b in room_busy[r.id])
+            and not any(slot.overlaps(b) for b in r.unavailability)
             for r in problem.rooms
         )
         counts["colocavel" if has_room else "sem_sala"] += 1

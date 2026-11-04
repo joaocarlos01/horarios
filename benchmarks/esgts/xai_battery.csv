@@ -1,0 +1,38 @@
+scenario,event_id,course,layer_reason,gt_dominant,agree,gt_free_slots,gt_viable_slots,relax_action,placed_after,hard_after,assignments_changed,common_events
+"H5-docentes (D097,D067 indisponiveis)",CF-CFI#TP0s0,Contabilidade Financeira II,docente_indisponivel,instr_unavail,1,0,85,limpar indisponibilidade do docente D097,1,0,235,392
+"H5-docentes (D097,D067 indisponiveis)",CF-CFI#TP0s1,Contabilidade Financeira II,docente_indisponivel,instr_unavail,1,0,95,limpar indisponibilidade do docente D097,1,0,235,392
+"H5-docentes (D097,D067 indisponiveis)",CF-CFI#TP1s0,Contabilidade Financeira II,docente_indisponivel,instr_unavail,1,0,85,limpar indisponibilidade do docente D097,1,0,235,392
+"H5-docentes (D097,D067 indisponiveis)",CF-CFI#TP1s1,Contabilidade Financeira II,docente_indisponivel,instr_unavail,1,0,95,limpar indisponibilidade do docente D097,1,0,235,392
+"H5-docentes (D097,D067 indisponiveis)",CF-RCES#1,Relato Contabilístico e Sustentabilidade,docente_indisponivel,instr_unavail,1,0,90,limpar indisponibilidade do docente D097,1,0,235,392
+"H5-docentes (D097,D067 indisponiveis)",CF-RCES#2,Relato Contabilístico e Sustentabilidade,docente_indisponivel,instr_unavail,1,0,100,limpar indisponibilidade do docente D097,1,0,235,392
+"H5-docentes (D097,D067 indisponiveis)",GE-ADDP2#TP0s0,Análise de Dados para a Gestão (2025/2026),docente_indisponivel,instr_unavail,1,0,90,limpar indisponibilidade do docente D067,1,0,246,391
+"H5-docentes (D097,D067 indisponiveis)",GE-ADDP2#TP0s1,Análise de Dados para a Gestão (2025/2026),docente_indisponivel,instr_unavail,1,0,100,limpar indisponibilidade do docente D067,1,0,246,391
+"H5-docentes (D097,D067 indisponiveis)",GE-ADDP2#TP1s0,Análise de Dados para a Gestão (2025/2026),docente_indisponivel,instr_unavail,1,0,90,limpar indisponibilidade do docente D067,1,0,246,391
+"H5-docentes (D097,D067 indisponiveis)",GE-ADDP2#TP1s1,Análise de Dados para a Gestão (2025/2026),docente_indisponivel,instr_unavail,1,0,100,limpar indisponibilidade do docente D067,1,0,246,391
+"H5-docentes (D097,D067 indisponiveis)",GE-ADDP3#1,Análise de Dados para a Gestão (2025/2026),docente_indisponivel,instr_unavail,1,0,90,limpar indisponibilidade do docente D067,1,0,246,391
+"H5-docentes (D097,D067 indisponiveis)",GE-ADDP3#2,Análise de Dados para a Gestão (2025/2026),docente_indisponivel,instr_unavail,1,0,100,limpar indisponibilidade do docente D067,1,0,246,391
+"H5-docentes (D097,D067 indisponiveis)",INF-PEE#1,Probabilidades e Estatística,docente_indisponivel,instr_unavail,1,0,85,limpar indisponibilidade do docente D067,1,0,246,391
+"H5-docentes (D097,D067 indisponiveis)",INF-PEE#2,Probabilidades e Estatística,docente_indisponivel,instr_unavail,1,0,95,limpar indisponibilidade do docente D067,1,0,246,391
+"H5-docentes (D097,D067 indisponiveis)",MCF-MDI#1,Metodologias de Investigação,docente_indisponivel,instr_unavail,1,0,100,limpar indisponibilidade do docente D097,1,0,235,392
+"H5-docentes (D097,D067 indisponiveis)",Mgest-FSER#TP1s0,Finanças Sustentáveis e Relato Não Financeiro,docente_indisponivel,instr_unavail,1,0,90,limpar indisponibilidade do docente D097,1,0,235,392
+Salas (manter 20 fisicas),GE-CF222#TP0s1,Cálculo Financeiro (2025/2026),turma_ocupada,group_busy,1,0,100,remover outra sessao da turma (GE-ADDP2#TP0s0),1,0,208,384
+Salas (manter 20 fisicas),GE-CF222#TP1s1,Cálculo Financeiro (2025/2026),turma_ocupada,group_busy,1,0,100,remover outra sessao da turma (GE-ADDP2#TP1s0),1,0,207,384
+Salas (manter 20 fisicas),GE-DDE2#2,Direito das Empresas,turma_ocupada,group_busy,1,0,100,remover outra sessao da turma (GE-ADDP2#TP0s0),1,0,208,384
+Salas (manter 20 fisicas),GE-DDE23#TP0s1,Direito das Empresas (2025/2026),turma_ocupada,group_busy,1,0,100,remover outra sessao da turma (GE-ADDP2#TP0s0),1,0,208,384
+Salas (manter 20 fisicas),GE-DDE23#TP1s1,Direito das Empresas (2025/2026),turma_ocupada,group_busy,1,0,100,remover outra sessao da turma (GE-ADDP2#TP1s0),1,0,207,384
+Salas (manter 20 fisicas),GE-GF#TP0s1,Gestão Financeira,turma_ocupada,group_busy,1,0,100,remover outra sessao da turma (GE-ADDP2#TP0s0),1,0,208,384
+Salas (manter 20 fisicas),GE-GF#TP1s1,Gestão Financeira,turma_ocupada,group_busy,1,0,100,remover outra sessao da turma (GE-ADDP2#TP1s0),1,0,207,384
+Salas (manter 20 fisicas),GE-GF3#2,Gestão Financeira,turma_ocupada,group_busy,1,0,100,remover outra sessao da turma (GE-ADDP2#TP0s0),0,0,208,384
+Salas (manter 20 fisicas),GE-GDPE#TP0s1,Gestão da Produção e Operações,turma_ocupada,group_busy,1,0,100,remover outra sessao da turma (GE-ADDP2#TP0s0),0,0,208,384
+Salas (manter 20 fisicas),GE-GDPE#TP1s1,Gestão da Produção e Operações,turma_ocupada,group_busy,1,0,100,remover outra sessao da turma (GE-ADDP2#TP1s0),0,0,207,384
+Salas (manter 20 fisicas),GE-GDPE2#2,Gestão da Produção e Operações,turma_ocupada,group_busy,1,0,100,remover outra sessao da turma (GE-ADDP2#TP0s0),0,0,208,384
+Salas (manter 20 fisicas),GE-MI2#TP0s1,Marketing II,turma_ocupada,group_busy,1,0,100,remover outra sessao da turma (GE-ADDP2#TP0s0),0,0,208,384
+Salas (manter 20 fisicas),GE-MI2#TP1s1,Marketing II,turma_ocupada,group_busy,1,0,100,remover outra sessao da turma (GE-ADDP2#TP1s0),0,0,207,384
+Salas (manter 20 fisicas),GE-MI3#2,Marketing II,turma_ocupada,group_busy,1,0,100,remover outra sessao da turma (GE-ADDP2#TP0s0),0,0,208,384
+Salas (manter 20 fisicas),MGOES-DDT#1,Direito do Trabalho,sem_sala,no_room,1,0,90,adicionar sala com capacidade >= 25 e features exigidas,1,0,301,387
+Salas (manter 20 fisicas),MGOES-EEIS#TP0s0,Economia e Inovação Social,sem_sala,no_room,1,0,95,adicionar sala com capacidade >= 25 e features exigidas,1,0,274,386
+Salas (manter 20 fisicas),MGOES-EEIS#TP1s0,Economia e Inovação Social,sem_sala,no_room,1,0,100,adicionar sala com capacidade >= 25 e features exigidas,0,0,274,386
+Salas (manter 20 fisicas),MGUS-GDIE#1,Gestão da Inovação e Empreendedorismo em Saúde,sem_sala,no_room,1,0,90,adicionar sala com capacidade >= 25 e features exigidas,1,0,274,386
+Salas (manter 20 fisicas),MIA-IAA#1,Inteligência Artificial Aplicada,sem_sala,no_room,1,0,95,adicionar sala com capacidade >= 25 e features exigidas,1,0,301,387
+Salas (manter 20 fisicas),Mgest-FSER#TP1s0,Finanças Sustentáveis e Relato Não Financeiro,turma_ocupada,group_busy,1,0,90,remover outra sessao da turma (Mgest-ADD#1),0,0,4,386
+Salas (manter 20 fisicas),Mgest-SERS#TP0s0,Sustentabilidade e responsabilidade social das empresas,turma_ocupada,group_busy,1,0,100,remover outra sessao da turma (Mgest-ADD#1),0,0,4,386
