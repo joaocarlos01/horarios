@@ -60,24 +60,52 @@ for nm in names:
         cases.append((f"assign:{nm[:16]}", ref, lambda ex=ex: llm.assignment(ex)))
 
 NUM = re.compile(r"\d{1,2}:\d{2}|\d+")
+# Nomes de entidades institucionais (disciplinas, salas, docentes, turmas): a verificação de
+# fidelidade cobre também NOMES — qualquer nome conhecido que apareça na resposta do LLM mas NÃO
+# no payload estruturado é um facto não suportado (nome alucinado). String matching, como pedido.
+ENTITY_NAMES = sorted(
+    (
+        {c.name for c in p.courses}
+        | {r.name for r in p.rooms}
+        | {i.name for i in p.instructors}
+        | {g.name for g in p.groups}
+    ),
+    key=len,
+    reverse=True,
+)
+ENTITY_NAMES = [n for n in ENTITY_NAMES if len(n) >= 4]
+
 faithful = 0
+faithful_names = 0
 lat = []
-print(f"{'caso':22} {'fiel':>5} {'nº factos':>9}  {'não suportados':>14}")
+print(f"{'caso':22} {'fiel':>5} {'nº factos':>9}  {'nums maus':>12}  {'nomes maus':>22}")
 for name, ref_text, call in cases:
     t0 = _t.perf_counter()
     ans = call()
     lat.append((_t.perf_counter() - t0) * 1000)
     ref = ref_text.lower()
-    bad = [tok for tok in NUM.findall(ans) if tok not in ref]
-    ok = not bad
+    ans_low = ans.lower()
+    bad_num = [tok for tok in NUM.findall(ans) if tok not in ref]
+    bad_names = [nm for nm in ENTITY_NAMES if nm.lower() in ans_low and nm.lower() not in ref]
+    faithful_names += not bad_names
+    ok = not bad_num and not bad_names
     faithful += ok
-    print(f"{name:22} {('sim' if ok else 'NAO'):>5} {len(NUM.findall(ans)):>9}  {str(bad)[:14]:>14}")
+    print(f"{name:22} {('sim' if ok else 'NAO'):>5} {len(NUM.findall(ans)):>9}  "
+          f"{str(bad_num)[:12]:>12}  {str(bad_names)[:22]:>22}")
 
-print(f"\nFiéis (factos numéricos/horas todos no payload): {faithful}/{len(cases)}")
+# Latência do verbalizador-template (determinístico, só formatação de texto), para comparar.
+tmpl_lat = []
+for _ in range(50):
+    t0 = _t.perf_counter(); tmpl.diagnosis(diag); tmpl.unplaced(up); tmpl_lat.append((_t.perf_counter() - t0) * 1000 / 2)
+tmpl_median = st.median(tmpl_lat)
+
+print(f"\nFiéis (números/horas E nomes todos no payload): {faithful}/{len(cases)}")
+print(f"  — só nomes (sem nome alucinado)              : {faithful_names}/{len(cases)}")
 print(f"Latência LLM (mediana): {st.median(lat):.0f} ms  (modelo {MODEL})")
+print(f"Latência template (mediana): {tmpl_median:.3f} ms")
 dest = ROOT / "benchmarks" / "esgts" / "llm_faithfulness.csv"
 with open(dest, "w", newline="", encoding="utf-8") as f:
     w = csv.writer(f)
-    w.writerow(["model", "cases", "faithful", "median_latency_ms"])
-    w.writerow([MODEL, len(cases), faithful, round(st.median(lat))])
+    w.writerow(["model", "cases", "faithful", "faithful_names", "median_latency_ms", "template_median_latency_ms"])
+    w.writerow([MODEL, len(cases), faithful, faithful_names, round(st.median(lat)), round(tmpl_median, 3)])
 print(f"gravado {dest}")

@@ -1,2 +1,2 @@
-model,cases,faithful,median_latency_ms
-gemma4:latest,10,9,5682
+model,cases,faithful,faithful_names,median_latency_ms,template_median_latency_ms
+gemma4:latest,10,9,10,5632,0.001

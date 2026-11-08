@@ -8,3 +8,5 @@ residual_event_placeable,yes
 solver,cp-sat
 wall_time_s,236.8
 seed_free,maximization
+num_variables,537427
+num_constraints,17676

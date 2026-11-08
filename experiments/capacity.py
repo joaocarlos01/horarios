@@ -38,26 +38,37 @@ comp_h = sum(p.event_duration(e.id) for e in p.events if p.event_required_featur
 nofeat_h = sum(p.event_duration(e.id) for e in p.events if not p.event_required_features(e.id)) / 60
 online_n = sum(1 for e in p.events if p.event_online(e.id))
 online_h = sum(p.event_duration(e.id) for e in p.events if p.event_online(e.id)) / 60
+# Horas online desagregadas por feature, para as descontar APENAS das linhas físicas: as sessões
+# sempre-online usam a sala virtual e nunca competem por sala física (não devem inflar a utilização).
+online_comp_h = sum(
+    p.event_duration(e.id) for e in p.events if p.event_online(e.id) and p.event_required_features(e.id)
+) / 60
+online_nofeat_h = online_h - online_comp_h
 total_h = comp_h + nofeat_h
+# Procura FÍSICA (exclui o que é servido pela sala virtual).
+comp_phys_h = comp_h - online_comp_h
+nofeat_phys_h = nofeat_h - online_nofeat_h
+total_phys_h = total_h - online_h
 
 cats = {
     "Computer labs": [r for r in p.rooms if "computadores" in r.features],
     "Specialised (AZB/VFX)": [r for r in p.rooms if not r.features and not r.is_virtual and (r.id.startswith("AZB") or r.id.startswith("VFX"))],
     "Standard classrooms": [r for r in p.rooms if not r.features and not r.is_virtual and not (r.id.startswith("AZB") or r.id.startswith("VFX"))],
 }
-print("=== Procura vs capacidade (janela 15h x 5 dias úteis) ===")
+print("=== Procura (física) vs capacidade (janela 15h x 5 dias úteis) ===")
 rows = []
 for name, rr in cats.items():
     avail = len(rr) * WINDOW_H * WEEKDAYS
-    demand = comp_h if name == "Computer labs" else (nofeat_h if name == "Standard classrooms" else 0.0)
+    demand = comp_phys_h if name == "Computer labs" else (nofeat_phys_h if name == "Standard classrooms" else 0.0)
     util = demand / avail * 100 if avail else 0
     print(f"  {name:22} salas={len(rr):2} cap={avail:7.0f}h  procura={demand:7.1f}h  util={util:5.1f}%")
     rows.append([name, len(rr), round(avail), round(demand, 1), round(util, 1)])
 phys = [r for r in p.rooms if not r.is_virtual]
 avail_all = len(phys) * WINDOW_H * WEEKDAYS
-print(f"  {'TODAS as salas físicas':22} salas={len(phys):2} cap={avail_all:7.0f}h  procura={total_h:7.1f}h  util={total_h/avail_all*100:5.1f}%")
-print(f"  Teams (virtual): online={online_n} eventos, {online_h:.1f} h/semana")
-rows.append(["All physical", len(phys), round(avail_all), round(total_h, 1), round(total_h / avail_all * 100, 1)])
+print(f"  {'TODAS as salas físicas':22} salas={len(phys):2} cap={avail_all:7.0f}h  procura={total_phys_h:7.1f}h  util={total_phys_h/avail_all*100:5.1f}%")
+print(f"  Teams (virtual): online={online_n} eventos, {online_h:.1f} h/semana (excluídas das linhas físicas)")
+rows.append(["All physical", len(phys), round(avail_all), round(total_phys_h, 1), round(total_phys_h / avail_all * 100, 1)])
+rows.append(["Virtual (Teams)", 1, "", round(online_h, 1), ""])
 
 with open(str(ROOT / "benchmarks/esgts/capacity.csv"), "w", newline="", encoding="utf-8") as f:
     w = csv.writer(f)

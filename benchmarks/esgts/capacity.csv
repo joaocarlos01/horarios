@@ -1,5 +1,6 @@
 category,rooms,available_h_week,demand_h_week,utilisation_pct
-Computer labs,7,525,177.5,33.8
+Computer labs,7,525,160.8,30.6
 Specialised (AZB/VFX),4,300,0.0,0.0
-Standard classrooms,13,975,537.7,55.1
-All physical,24,1800,715.1,39.7
+Standard classrooms,13,975,509.5,52.3
+All physical,24,1800,670.4,37.2
+Virtual (Teams),1,,44.8,

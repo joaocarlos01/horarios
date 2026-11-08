@@ -10,6 +10,12 @@ dominant_enumeration,group_clash_H2
 xai_reason,turma_ocupada
 agreement,yes
 lat_diagnose_ms_median,149.1
+lat_diagnose_ms_p95,154.7
+lat_diagnose_ms_max,168.0
 lat_explain_unplaced_ms_median,5.4
+lat_explain_unplaced_ms_p95,5.9
+lat_explain_unplaced_ms_max,7.8
 lat_explain_assignment_ms_median,12.5
+lat_explain_assignment_ms_p95,13.8
+lat_explain_assignment_ms_max,17.3
 counterfactual_remove_one_cohort_session,valid_0hard
