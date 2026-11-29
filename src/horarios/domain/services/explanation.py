@@ -333,6 +333,9 @@ def _has_alternative_slot(
     instructor_id = problem.event_instructor_id(event_id)
     instructor = problem.instructor(instructor_id) if instructor_id is not None else None
     needed = problem.required_capacity(event_id)
+    features = problem.event_required_features(event_id)
+    shift_window = problem.shift_window(course.shift) if course.shift else None
+    group_ids = problem.event_group_ids(event_id)
     has_virtual = any(r.is_virtual for r in problem.rooms)
 
     duration = problem.event_duration(event_id)
@@ -343,20 +346,28 @@ def _has_alternative_slot(
         slot = TimeSlot(day=day, start=start, end=end)
         if slot.overlaps(avoid):
             continue
+        # Mesmas regras de viabilidade do motor que explain_unplaced: janela do regime (H6) e
+        # sábado (H9) são filtrados aqui; features e indisponibilidade de sala, na seleção abaixo.
+        if day == Day.SATURDAY and not course.saturday:
+            continue
+        if shift_window is not None and not shift_window.contains(slot):
+            continue
         if instructor is not None and any(slot.overlaps(b) for b in instructor.unavailability):
             continue
         if instructor_id is not None and any(
             slot.overlaps(b) for b in instructor_busy[instructor_id]
         ):
             continue
-        if any(slot.overlaps(b) for gid in course.group_ids for b in group_busy[gid]):
+        if any(slot.overlaps(b) for gid in group_ids for b in group_busy[gid]):
             continue
-        if course.online and has_virtual:
+        if (problem.event_online(event_id) or problem.programme_online(course.programme, day)) and has_virtual:
             return True
         if any(
             not r.is_virtual
+            and features <= r.features
             and r.capacity >= needed
             and not any(slot.overlaps(b) for b in room_busy[r.id])
+            and not any(slot.overlaps(b) for b in r.unavailability)
             for r in problem.rooms
         ):
             return True
